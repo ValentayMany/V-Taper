@@ -45,6 +45,7 @@ export async function loadFromSupabase() {
             rest: se.rest, done: se.done, note: se.note || '',
             sets: (sets || []).filter(st => st.session_exercise_id === se.id).sort((a, b) => a.set_no - b.set_no).map(st => ({
               dbId: st.id, reps: st.reps ?? '', kg: st.weight_kg ?? '', rest: st.rest_sec ?? '', rpe: st.rpe ?? '',
+              done: !!(se.done && st.reps > 0),
             })),
           })),
         }
@@ -206,20 +207,26 @@ async function performSyncToSupabase(s) {
 
   // 3. Sync plan days & planned exercises
   if (s.plan && s.plan.days) {
+    const { data: remotePlanDays } = await supabase.from('plan_days').select('id, day_of_week')
+    const dowToPlanId = {}
+    ;(remotePlanDays || []).forEach(r => { dowToPlanId[r.day_of_week] = r.id })
+
     for (let i = 0; i < s.plan.days.length; i++) {
       const day = s.plan.days[i]
-      let planDayId = day.dbId
+      let planDayId = day.dbId || dowToPlanId[i]
       if (planDayId) {
-        await supabase.from('plan_days').update({
+        const { error: updPdErr } = await supabase.from('plan_days').update({
           name: day.name,
           is_rest: day.rest
         }).eq('id', planDayId)
+        if (updPdErr) console.error('Update plan_days error:', updPdErr)
       } else {
-        const { data } = await supabase.from('plan_days').insert({
+        const { data, error: insPdErr } = await supabase.from('plan_days').insert({
           day_of_week: i,
           name: day.name,
           is_rest: day.rest
         }).select().single()
+        if (insPdErr) console.error('Insert plan_days error:', insPdErr)
         if (data) {
           day.dbId = data.id
           planDayId = data.id
@@ -238,7 +245,8 @@ async function performSyncToSupabase(s) {
             reps: Number(item.reps) || 10,
             rest: Number(item.rest) || 60
           }))
-          const { data: insertedItems } = await supabase.from('planned_exercises').insert(rows).select()
+          const { data: insertedItems, error: insPeErr } = await supabase.from('planned_exercises').insert(rows).select()
+          if (insPeErr) console.error('Insert planned_exercises error:', insPeErr)
           if (insertedItems) {
             insertedItems.forEach((row, k) => {
               if (day.items[k]) day.items[k].dbId = row.id
@@ -254,8 +262,11 @@ async function performSyncToSupabase(s) {
   const dateToRemoteId = {}
   if (remoteSessions) {
     remoteSessions.forEach(r => { dateToRemoteId[r.session_date] = r.id })
+    const localDates = new Set((s.sessions || []).map(sess => sess.date))
     const localSessUUIDs = new Set((s.sessions || []).map(sess => sess.id).filter(id => typeof id === 'string' && id.length === 36))
-    const toDeleteSessions = remoteSessions.map(r => r.id).filter(id => !localSessUUIDs.has(id))
+    const toDeleteSessions = remoteSessions
+      .filter(r => !localSessUUIDs.has(r.id) && !localDates.has(r.session_date))
+      .map(r => r.id)
     if (toDeleteSessions.length > 0) {
       // Explicitly delete child workout_sets and session_exercises first in case FK lacks ON DELETE CASCADE
       const { data: childSexs } = await supabase.from('session_exercises').select('id').in('session_id', toDeleteSessions)
@@ -272,7 +283,7 @@ async function performSyncToSupabase(s) {
   if (s.sessions && s.sessions.length > 0) {
     for (const sess of s.sessions) {
       const isUUID = typeof sess.id === 'string' && sess.id.length === 36
-      let sessId = isUUID ? sess.id : (dateToRemoteId[sess.date] || null)
+      let sessId = dateToRemoteId[sess.date] || (isUUID ? sess.id : null)
 
       const sessPayload = {
         session_date: sess.date,
@@ -283,10 +294,12 @@ async function performSyncToSupabase(s) {
 
       if (sessId) {
         sessPayload.id = sessId
-        await supabase.from('workout_sessions').upsert(sessPayload)
+        const { error: upSessErr } = await supabase.from('workout_sessions').upsert(sessPayload)
+        if (upSessErr) console.error('Upsert workout_sessions error:', upSessErr)
         sess.id = sessId
       } else {
-        const { data } = await supabase.from('workout_sessions').insert(sessPayload).select().single()
+        const { data, error: insSessErr } = await supabase.from('workout_sessions').insert(sessPayload).select().single()
+        if (insSessErr) console.error('Insert workout_sessions error:', insSessErr)
         if (data) {
           sess.id = data.id
           sessId = data.id
@@ -295,21 +308,21 @@ async function performSyncToSupabase(s) {
       }
 
       if (sessId && sess.exercises) {
-        // Delete removed session exercises that are no longer in this session
-        const { data: remoteSexs } = await supabase.from('session_exercises').select('id').eq('session_id', sessId)
-        if (remoteSexs) {
-          const localSexIds = new Set(sess.exercises.map(e => e.dbId).filter(Boolean))
-          const toDeleteSex = remoteSexs.map(r => r.id).filter(id => !localSexIds.has(id))
-          if (toDeleteSex.length > 0) {
-            await supabase.from('workout_sets').delete().in('session_exercise_id', toDeleteSex)
-            const { error: delSexErr } = await supabase.from('session_exercises').delete().in('id', toDeleteSex)
-            if (delSexErr) console.error('Delete session_exercises error:', delSexErr)
-          }
-        }
+        const { data: remoteSexs } = await supabase
+          .from('session_exercises')
+          .select('id, position')
+          .eq('session_id', sessId)
+          .order('position')
+        const remoteSexList = remoteSexs || []
+        const usedSeIds = new Set()
 
         for (let pos = 0; pos < sess.exercises.length; pos++) {
           const ex = sess.exercises[pos]
-          let seId = ex.dbId
+          const matchedRemote = ex.dbId
+            ? remoteSexList.find(r => r.id === ex.dbId)
+            : remoteSexList.find(r => r.position === pos && !usedSeIds.has(r.id))
+          let seId = matchedRemote ? matchedRemote.id : null
+
           const sePayload = {
             session_id: sessId,
             name: ex.name,
@@ -324,35 +337,48 @@ async function performSyncToSupabase(s) {
 
           if (seId) {
             sePayload.id = seId
-            await supabase.from('session_exercises').upsert(sePayload)
+            const { error: upSeErr } = await supabase.from('session_exercises').upsert(sePayload)
+            if (upSeErr) console.error('Upsert session_exercises error:', upSeErr)
           } else {
-            const { data } = await supabase.from('session_exercises').insert(sePayload).select().single()
+            const { data, error: insSeErr } = await supabase.from('session_exercises').insert(sePayload).select().single()
+            if (insSeErr) console.error('Insert session_exercises error:', insSeErr)
             if (data) {
               ex.dbId = data.id
               seId = data.id
             }
           }
 
-          if (seId && ex.sets) {
-            // Delete old sets for this exercise and re-insert fresh
-            await supabase.from('workout_sets').delete().eq('session_exercise_id', seId)
-            const setRows = ex.sets.map((st, idx) => ({
-              session_exercise_id: seId,
-              set_no: idx + 1,
-              reps: st.reps !== '' && st.reps != null ? Number(st.reps) : null,
-              weight_kg: st.kg !== '' && st.kg != null ? Number(st.kg) : null,
-              rest_sec: st.rest !== '' && st.rest != null ? Number(st.rest) : null,
-              rpe: st.rpe !== '' && st.rpe != null ? Number(st.rpe) : null
-            }))
-            if (setRows.length > 0) {
-              const { data: insertedSets } = await supabase.from('workout_sets').insert(setRows).select()
-              if (insertedSets) {
-                insertedSets.forEach((row, k) => {
-                  if (ex.sets[k]) ex.sets[k].dbId = row.id
-                })
+          if (seId) {
+            usedSeIds.add(seId)
+            if (ex.sets) {
+              await supabase.from('workout_sets').delete().eq('session_exercise_id', seId)
+              const setRows = ex.sets.map((st, idx) => ({
+                session_exercise_id: seId,
+                set_no: idx + 1,
+                reps: st.reps !== '' && st.reps != null ? Number(st.reps) : null,
+                weight_kg: st.kg !== '' && st.kg != null ? Number(st.kg) : null,
+                rest_sec: st.rest !== '' && st.rest != null ? Number(st.rest) : null,
+                rpe: st.rpe !== '' && st.rpe != null ? Number(st.rpe) : null
+              }))
+              if (setRows.length > 0) {
+                const { data: insertedSets, error: insSetErr } = await supabase.from('workout_sets').insert(setRows).select()
+                if (insSetErr) console.error('Insert workout_sets error:', insSetErr)
+                if (insertedSets) {
+                  insertedSets.forEach((row, k) => {
+                    if (ex.sets[k]) ex.sets[k].dbId = row.id
+                  })
+                }
               }
             }
           }
+        }
+
+        // Delete any leftover remote session_exercises that were removed locally
+        const toDeleteSex = remoteSexList.map(r => r.id).filter(id => !usedSeIds.has(id))
+        if (toDeleteSex.length > 0) {
+          await supabase.from('workout_sets').delete().in('session_exercise_id', toDeleteSex)
+          const { error: delSexErr } = await supabase.from('session_exercises').delete().in('id', toDeleteSex)
+          if (delSexErr) console.error('Delete session_exercises error:', delSexErr)
         }
       }
     }

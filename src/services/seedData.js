@@ -106,7 +106,9 @@ export function applyLeanVTaperProgram(store) {
     (name === 'Glute Bridge' && e.name.toLowerCase() === 'dumbbell glute bridge')
   )
   if (!store.plan) store.plan = {}
-  store.plan.days = NEW_WEEKLY_PROGRAM.map(day => ({
+  const oldDays = store.plan?.days || []
+  store.plan.days = NEW_WEEKLY_PROGRAM.map((day, idx) => ({
+    ...(oldDays[idx]?.dbId ? { dbId: oldDays[idx].dbId } : {}),
     name: day.name,
     rest: day.rest,
     items: (day.items || []).map(it => {
