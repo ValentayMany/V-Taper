@@ -800,6 +800,27 @@ export default function Daily() {
             </div>
           )}
 
+          {sess.status !== 'completed' && sess.exercises.length > 0 && sess.exercises.every(e => e.done) && (
+            <div className="card" style={{
+              background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(6, 78, 59, 0.25))',
+              border: '1px solid var(--g)',
+              padding: '12px 16px',
+              marginBottom: 14
+            }}>
+              <div className="sp" style={{ flexWrap: 'wrap', gap: 10 }}>
+                <div>
+                  <b style={{ fontSize: 15, color: 'var(--g-bright)' }}>🎉 คุณฝึกครบทุกท่าแล้ว!</b>
+                  <div className="mut" style={{ fontSize: 12.5, marginTop: 2 }}>
+                    อย่าลืมกดยืนยันจบการฝึกเพื่อให้สถานะเปลี่ยนเป็น "ฝึกสำเร็จ"
+                  </div>
+                </div>
+                <button className="b p" onClick={completeWorkout}>
+                  🎉 จบการฝึกวันนี้ (Complete)
+                </button>
+              </div>
+            </div>
+          )}
+
           {sess.status !== 'completed' && (
             <div className="card" style={{ padding: '10px 14px', background: 'var(--c2)' }}>
               <div className="sp" style={{ flexWrap: 'wrap', gap: 8 }}>
@@ -869,7 +890,28 @@ export default function Daily() {
                       </div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                      {sess.status !== 'completed' && (
+                      {sess.status !== 'completed' && sess.exercises.length > 0 && sess.exercises.every(e => e.done) && (
+            <div className="card" style={{
+              background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(6, 78, 59, 0.25))',
+              border: '1px solid var(--g)',
+              padding: '12px 16px',
+              marginBottom: 14
+            }}>
+              <div className="sp" style={{ flexWrap: 'wrap', gap: 10 }}>
+                <div>
+                  <b style={{ fontSize: 15, color: 'var(--g-bright)' }}>🎉 คุณฝึกครบทุกท่าแล้ว!</b>
+                  <div className="mut" style={{ fontSize: 12.5, marginTop: 2 }}>
+                    อย่าลืมกดยืนยันจบการฝึกเพื่อให้สถานะเปลี่ยนเป็น "ฝึกสำเร็จ"
+                  </div>
+                </div>
+                <button className="b p" onClick={completeWorkout}>
+                  🎉 จบการฝึกวันนี้ (Complete)
+                </button>
+              </div>
+            </div>
+          )}
+
+          {sess.status !== 'completed' && (
                         <button className="b s" onClick={() => setActiveTimerSeconds(e.rest || 60)} style={{ padding: '6px 10px', fontSize: 12 }}>
                           ⏱ {e.rest || 60}s
                         </button>
@@ -1198,6 +1240,27 @@ export default function Daily() {
             </div>
           )
         })}
+
+          {sess.status !== 'completed' && sess.exercises.length > 0 && sess.exercises.every(e => e.done) && (
+            <div className="card" style={{
+              background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(6, 78, 59, 0.25))',
+              border: '1px solid var(--g)',
+              padding: '12px 16px',
+              marginBottom: 14
+            }}>
+              <div className="sp" style={{ flexWrap: 'wrap', gap: 10 }}>
+                <div>
+                  <b style={{ fontSize: 15, color: 'var(--g-bright)' }}>🎉 คุณฝึกครบทุกท่าแล้ว!</b>
+                  <div className="mut" style={{ fontSize: 12.5, marginTop: 2 }}>
+                    อย่าลืมกดยืนยันจบการฝึกเพื่อให้สถานะเปลี่ยนเป็น "ฝึกสำเร็จ"
+                  </div>
+                </div>
+                <button className="b p" onClick={completeWorkout}>
+                  🎉 จบการฝึกวันนี้ (Complete)
+                </button>
+              </div>
+            </div>
+          )}
 
           {sess.status !== 'completed' && (
           <div className="card">
