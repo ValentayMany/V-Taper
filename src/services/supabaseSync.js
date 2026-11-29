@@ -299,7 +299,63 @@ async function performSyncToSupabase(s) {
     if (insertMeasures.length > 0) await supabase.from('body_measurements').insert(insertMeasures)
   }
 
-  // ── 3. Sync exercises (Batched upsert + delete removed) ──
+  // ── 3. Sync plan days & planned exercises (Parallelized, 1 row per day_of_week) ──
+  if (s.plan && s.plan.days) {
+    const { data: remotePlanDays } = await supabase.from('plan_days').select('id, day_of_week')
+    const dowToPlanId = {}
+    ;(remotePlanDays || []).forEach(r => {
+      if (!dowToPlanId[r.day_of_week]) dowToPlanId[r.day_of_week] = r.id
+    })
+
+    const activePlanDayIds = new Set()
+    await Promise.all(s.plan.days.map(async (day, i) => {
+      let planDayId = (day.dbId && (remotePlanDays || []).some(r => r.id === day.dbId)) ? day.dbId : dowToPlanId[i]
+      if (planDayId) {
+        const { error: updPdErr } = await supabase.from('plan_days').update({
+          name: day.name,
+          is_rest: day.rest
+        }).eq('id', planDayId)
+        if (updPdErr) console.error('Update plan_days error:', updPdErr)
+      } else {
+        const { data, error: insPdErr } = await supabase.from('plan_days').insert({
+          day_of_week: i,
+          name: day.name,
+          is_rest: day.rest
+        }).select().single()
+        if (insPdErr) console.error('Insert plan_days error:', insPdErr)
+        if (data) {
+          day.dbId = data.id
+          planDayId = data.id
+        }
+      }
+
+      if (planDayId) {
+        activePlanDayIds.add(planDayId)
+        await supabase.from('planned_exercises').delete().eq('plan_day_id', planDayId)
+        if (!day.rest && day.items && day.items.length > 0) {
+          const rows = day.items.map((item, idx) => ({
+            plan_day_id: planDayId,
+            exercise_id: (typeof item.exId === 'string' && item.exId.length === 36) ? item.exId : null,
+            position: idx,
+            sets: Number(item.sets) || 3,
+            reps: Number(item.reps) || 10,
+            rest: Number(item.rest) || 60
+          }))
+          const { error: insPeErr } = await supabase.from('planned_exercises').insert(rows)
+          if (insPeErr) console.error('Insert planned_exercises error:', insPeErr)
+        }
+      }
+    }))
+
+    // Remove any duplicate/stale plan_days rows
+    const extraPlanDayIds = (remotePlanDays || []).map(r => r.id).filter(id => !activePlanDayIds.has(id))
+    if (extraPlanDayIds.length > 0) {
+      await supabase.from('planned_exercises').delete().in('plan_day_id', extraPlanDayIds)
+      await supabase.from('plan_days').delete().in('id', extraPlanDayIds)
+    }
+  }
+
+  // ── 4. Sync exercises (Batched upsert + delete removed) ──
   const { data: remoteExercises } = await supabase.from('exercises').select('id')
   if (remoteExercises) {
     const localExUUIDs = new Set((s.exercises || []).map(e => e.id).filter(id => typeof id === 'string' && id.length === 36))
@@ -329,50 +385,5 @@ async function performSyncToSupabase(s) {
     })
     if (upsertEx.length > 0) await supabase.from('exercises').upsert(upsertEx)
     if (insertEx.length > 0) await supabase.from('exercises').insert(insertEx)
-  }
-
-  // ── 4. Sync plan days & planned exercises (Parallelized) ──
-  if (s.plan && s.plan.days) {
-    const { data: remotePlanDays } = await supabase.from('plan_days').select('id, day_of_week')
-    const dowToPlanId = {}
-    ;(remotePlanDays || []).forEach(r => { dowToPlanId[r.day_of_week] = r.id })
-
-    await Promise.all(s.plan.days.map(async (day, i) => {
-      let planDayId = day.dbId || dowToPlanId[i]
-      if (planDayId) {
-        const { error: updPdErr } = await supabase.from('plan_days').update({
-          name: day.name,
-          is_rest: day.rest
-        }).eq('id', planDayId)
-        if (updPdErr) console.error('Update plan_days error:', updPdErr)
-      } else {
-        const { data, error: insPdErr } = await supabase.from('plan_days').insert({
-          day_of_week: i,
-          name: day.name,
-          is_rest: day.rest
-        }).select().single()
-        if (insPdErr) console.error('Insert plan_days error:', insPdErr)
-        if (data) {
-          day.dbId = data.id
-          planDayId = data.id
-        }
-      }
-
-      if (planDayId) {
-        await supabase.from('planned_exercises').delete().eq('plan_day_id', planDayId)
-        if (!day.rest && day.items && day.items.length > 0) {
-          const rows = day.items.map((item, idx) => ({
-            plan_day_id: planDayId,
-            exercise_id: (typeof item.exId === 'string' && item.exId.length === 36) ? item.exId : null,
-            position: idx,
-            sets: Number(item.sets) || 3,
-            reps: Number(item.reps) || 10,
-            rest: Number(item.rest) || 60
-          }))
-          const { data: insertedItems, error: insPeErr } = await supabase.from('planned_exercises').insert(rows).select()
-          if (insPeErr) console.error('Insert planned_exercises error:', insPeErr)
-        }
-      }
-    }))
   }
 }
