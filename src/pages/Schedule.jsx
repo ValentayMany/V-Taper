@@ -47,109 +47,6 @@ export default function Schedule() {
     }, true)
   }
 
-  const applyVTaperFocusPlan = () => {
-    if (!confirm('ยืนยันตั้งค่าตารางเป็น "เน้น ไหล่ - อก - แขน (V-Taper Focus)"?\n(ประวัติการฝึกเดิมของคุณจะไม่หาย)')) return
-
-    update(s => {
-      // 1. Ensure required exercises exist
-      const neededEx = [
-        { name: 'Dumbbell Lateral Raise', muscle: 'Shoulders', equip: 'Dumbbell', sets: 4, reps: 15, rest: 60 },
-        { name: 'Incline Dumbbell Press', muscle: 'Chest', equip: 'Dumbbell', sets: 3, reps: 12, rest: 90 },
-      ]
-      neededEx.forEach(nex => {
-        if (!s.exercises.some(e => e.name.toLowerCase() === nex.name.toLowerCase())) {
-          s.exercises.push({ id: uid(), ...nex })
-        }
-      })
-
-      const getExId = (name) => {
-        const found = s.exercises.find(e => e.name.toLowerCase() === name.toLowerCase())
-        return found ? found.id : null
-      }
-
-      const makeItem = (name, sets, reps, rest) => {
-        const eId = getExId(name)
-        if (!eId) return null
-        return { id: uid(), exId: eId, sets: sets || 3, reps: reps || 12, rest: rest || 60 }
-      }
-
-      const cleanItems = (list) => list.map(item => makeItem(...item)).filter(Boolean)
-
-      s.plan.days = [
-        // Day 0: Monday
-        {
-          name: 'Upper A (อกเน้นๆ + หลังแขน + ไหล่ข้าง)',
-          rest: false,
-          items: cleanItems([
-            ['Push-up Board (Green Position)', 3, 10, 90],
-            ['Dumbbell Floor Press', 3, 12, 90],
-            ['Dumbbell Pullover', 3, 12, 75],
-            ['Dumbbell Lateral Raise', 3, 15, 60],
-            ['Overhead Triceps Extension', 3, 12, 60],
-            ['Close-grip Push-up', 3, 10, 75],
-          ])
-        },
-        // Day 1: Tuesday
-        {
-          name: 'Upper B (ไหล่กว้าง + หน้าแขน + ปีกหลัง)',
-          rest: false,
-          items: cleanItems([
-            ['Dumbbell Shoulder Press', 3, 10, 90],
-            ['Dumbbell Lateral Raise', 4, 15, 60],
-            ['One-arm Dumbbell Row', 3, 12, 75],
-            ['Biceps Curl', 3, 12, 60],
-            ['Hammer Curl', 3, 12, 60],
-            ['Prone Y-T Raise', 3, 10, 60],
-          ])
-        },
-        // Day 2: Wednesday
-        {
-          name: 'Rest Day (วันพักฟื้นฟู)',
-          rest: true,
-          items: []
-        },
-        // Day 3: Thursday
-        {
-          name: 'Upper C (อก + ไหล่ 3 มิติ + แขน Super Pump)',
-          rest: false,
-          items: cleanItems([
-            ['Dumbbell Floor Press', 3, 12, 90],
-            ['Push-up Board (Green Position)', 3, 10, 75],
-            ['Dumbbell Lateral Raise', 4, 15, 60],
-            ['Bent-over Dumbbell Row', 3, 12, 75],
-            ['Biceps Curl', 3, 12, 60],
-            ['Overhead Triceps Extension', 3, 12, 60],
-          ])
-        },
-        // Day 4: Friday
-        {
-          name: 'Rest Day (วันพัก หรือเล่นชดเชย)',
-          rest: true,
-          items: []
-        },
-        // Day 5: Saturday
-        {
-          name: 'Lower & Core (ช่วงล่าง + ท้อง V-Taper)',
-          rest: false,
-          items: cleanItems([
-            ['Goblet Squat', 3, 12, 90],
-            ['Dumbbell Romanian Deadlift', 3, 12, 90],
-            ['Reverse Lunge', 3, 10, 75],
-            ['Calf Raise', 3, 15, 45],
-            ['Plank', 3, 45, 45],
-          ])
-        },
-        // Day 6: Sunday
-        {
-          name: 'Rest Day (วันพักผ่อน)',
-          rest: true,
-          items: []
-        }
-      ]
-    })
-    toast('เปลี่ยนตารางเป็น "เน้น ไหล่ - อก - แขน" เรียบร้อยแล้ว!')
-  }
-
   const applyStandardPlan = () => {
     if (!confirm('ยืนยันตั้งค่าเป็น "โปรแกรม Lean V-Taper 4 วัน (Upper / Lower)"?\n(ประวัติการฝึกเดิมของคุณจะไม่หาย)')) return
     update(s => {
@@ -162,16 +59,12 @@ export default function Schedule() {
     const days = S.plan?.days || []
     const mon = days[0]?.name || ''
     const tue = days[1]?.name || ''
-    const thu = days[3]?.name || ''
     if (mon.includes('Upper A (เน้นอก/ไหล่)') && tue.includes('Lower A')) return 'lean4'
-    if (mon.includes('Upper A (อกเน้นๆ') && thu.includes('Upper C')) return 'focus'
     return 'custom'
   }
   const activeProgram = detectActiveProgram()
   const activeLabel = activeProgram === 'lean4'
     ? '✨ โปรแกรม Lean V-Taper 4 วัน (หลัก)'
-    : activeProgram === 'focus'
-    ? '🔥 ตารางเน้น ไหล่ - อก - แขน'
     : '🛠️ กำหนดเอง (Custom)'
 
   const buildScheduleExportText = () => {
@@ -302,7 +195,7 @@ export default function Schedule() {
               </span>
             </div>
             <p className="mut" style={{ margin: '5px 0 0', fontSize: 13 }}>
-              คลิกเพื่อสลับตารางโปรแกรมได้ในคลิกเดียว (ไม่กระทบประวัติการฝึกเดิม)
+              คลิกเพื่อรีเซ็ตกลับเป็นโปรแกรมหลักได้ในคลิกเดียว (ไม่กระทบประวัติการฝึกเดิม)
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -312,13 +205,6 @@ export default function Schedule() {
               style={{ fontSize: 13 }}
             >
               ✨ โปรแกรม Lean V-Taper 4 วัน (หลัก){activeProgram === 'lean4' ? ' ✓' : ''}
-            </button>
-            <button
-              className={`b ${activeProgram === 'focus' ? 'p' : 's'}`}
-              onClick={applyVTaperFocusPlan}
-              style={{ fontSize: 13 }}
-            >
-              🔥 ตารางเน้น ไหล่ - อก - แขน{activeProgram === 'focus' ? ' ✓' : ''}
             </button>
           </div>
         </div>
