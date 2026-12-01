@@ -163,7 +163,7 @@ export default function Schedule() {
     const mon = days[0]?.name || ''
     const tue = days[1]?.name || ''
     const thu = days[3]?.name || ''
-    if (mon.includes('Upper A (อก, หลัง, ไหล่, แขน)') && tue.includes('Lower A')) return 'lean4'
+    if (mon.includes('Upper A (เน้นอก/ไหล่)') && tue.includes('Lower A')) return 'lean4'
     if (mon.includes('Upper A (อกเน้นๆ') && thu.includes('Upper C')) return 'focus'
     return 'custom'
   }
@@ -194,7 +194,8 @@ export default function Schedule() {
         if (muscle && muscle !== '-') {
           muscleVolume[muscle] = (muscleVolume[muscle] || 0) + sets
         }
-        const repLabel = item.repRange || `${item.reps} ครั้ง`
+        const isTimed = !!(item.timed || ex?.timed || name.toLowerCase().includes('plank'))
+        const repLabel = item.repRange || `${item.reps} ${isTimed ? 'วินาที' : 'ครั้ง'}`
         return `  ${n + 1}. **${name}** (${muscle} | ${equip}) — ${sets} เซ็ต × ${repLabel} · พัก ${item.rest} วินาที`
       })
       return `### ${DN[idx]} — ${day.name}\n${lines.length > 0 ? lines.join('\n') : '  - (ยังไม่มีท่าฝึก)'}`
@@ -353,6 +354,7 @@ export default function Schedule() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {day.items.map((item, i) => {
                   const e = exById(item.exId)
+                  const isTimed = !!(item.timed || e?.timed || e?.name?.toLowerCase().includes('plank'))
                   return (
                     <div key={item.id || i} className="row" style={{
                       background: 'var(--c2)', padding: '8px 12px', borderRadius: 'var(--radius-md)',
@@ -367,7 +369,8 @@ export default function Schedule() {
                           onChange={ev => handleItemChange(d, i, 'sets', ev.target.value)} title="เซ็ต" />
                         <span className="mut">×</span>
                         <input className="n" type="number" value={item.reps}
-                          onChange={ev => handleItemChange(d, i, 'reps', ev.target.value)} title="ครั้ง" />
+                          onChange={ev => handleItemChange(d, i, 'reps', ev.target.value)} title={isTimed ? 'วินาที' : 'ครั้ง'} />
+                        {isTimed && <span className="mut" style={{ fontSize: 12 }}>วิ</span>}
                         <span className="mut">·</span>
                         <input className="n" type="number" value={item.rest}
                           onChange={ev => handleItemChange(d, i, 'rest', ev.target.value)} title="พัก (วินาที)" />
