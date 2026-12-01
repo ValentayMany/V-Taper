@@ -70,6 +70,10 @@ export default function Progress() {
   // Exercise performance
   const names = [...new Set(S.sessions.flatMap(s => s.exercises.map(e => e.name)))]
   const currentEx = selEx && names.includes(selEx) ? selEx : names[0] || ''
+  const isCurrentExTimed = !!(
+    S.exercises.find(e => e.name === currentEx)?.timed ||
+    S.sessions.some(s => (s.exercises || []).some(e => e.name === currentEx && e.timed))
+  )
   const ep = S.sessions
     .slice().sort((a, b) => a.date < b.date ? -1 : 1)
     .map(s => {
@@ -293,11 +297,16 @@ export default function Progress() {
       <div className="card">
         <div className="sp" style={{ marginBottom: 12 }}>
           <h3 style={{ margin: 0 }}>💪 พัฒนาการเฉพาะท่า (Exercise Performance)</h3>
-          <select value={currentEx} onChange={e => setSelEx(e.target.value)}>
-            {names.map(n => <option key={n} value={n}>{n}</option>)}
-          </select>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span className="bd" style={{ background: 'var(--c2)', fontSize: 11 }}>
+              หน่วย: {isCurrentExTimed ? 'วินาที (วิ)' : 'ครั้ง (reps)'}
+            </span>
+            <select value={currentEx} onChange={e => setSelEx(e.target.value)}>
+              {names.map(n => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </div>
         </div>
-        <SvgLine points={ep} unit=" reps" />
+        <SvgLine points={ep} unit={isCurrentExTimed ? ' วิ' : ' reps'} />
       </div>
 
       <div className="card">

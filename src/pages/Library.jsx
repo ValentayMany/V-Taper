@@ -43,7 +43,7 @@ export default function Library() {
     update(s => {
       if (editId) {
         const idx = s.exercises.findIndex(x => x.id === editId)
-        s.exercises[idx] = n
+        s.exercises[idx] = { ...s.exercises[idx], ...n }
       } else {
         s.exercises.push(n)
       }

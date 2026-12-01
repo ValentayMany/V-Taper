@@ -1,7 +1,16 @@
+import { useState, useEffect } from 'react'
 import { useStore } from '../hooks/useStore'
 
 export default function Settings() {
   const { S, toast, reset, importData, syncNow, reload } = useStore()
+  const [jsonText, setJsonText] = useState(() => JSON.stringify(S, null, 2))
+  const [isEditing, setIsEditing] = useState(false)
+
+  useEffect(() => {
+    if (!isEditing) {
+      setJsonText(JSON.stringify(S, null, 2))
+    }
+  }, [S, isEditing])
 
   const handleCopy = () => {
     try {
@@ -14,10 +23,10 @@ export default function Settings() {
 
   const handleImport = () => {
     try {
-      const el = document.getElementById('bk')
-      const d = JSON.parse(el.value)
+      const d = JSON.parse(jsonText)
       if (!d || !d.plan || !d.exercises || !d.sessions) throw 0
       if (confirm('ยืนยันแทนที่ข้อมูลปัจจุบันทั้งหมดด้วยข้อมูลชุดใหม่?')) {
+        setIsEditing(false)
         importData(d)
         toast('กู้คืนข้อมูลสำเร็จ ✓')
       }
@@ -28,6 +37,7 @@ export default function Settings() {
 
   const handleReset = () => {
     if (confirm('คำเตือน: คุณต้องการลบข้อมูลการฝึกทั้งหมดและรีเซ็ตเป็นค่าเริ่มต้นใช่หรือไม่?')) {
+      setIsEditing(false)
       reset()
       toast('รีเซ็ตเป็นค่าเริ่มต้นเรียบร้อย ✓')
     }
@@ -54,7 +64,7 @@ export default function Settings() {
             <button className="b s p" onClick={syncNow}>
               ☁️ ซิงค์ขึ้น Supabase เดี๋ยวนี้
             </button>
-            <button className="b s" onClick={reload}>
+            <button className="b s" onClick={() => { setIsEditing(false); reload() }}>
               🔄 ดึงข้อมูลจากคลาวด์
             </button>
           </div>
@@ -70,7 +80,10 @@ export default function Settings() {
         <textarea
           id="bk"
           rows="7"
-          defaultValue={JSON.stringify(S, null, 2)}
+          value={jsonText}
+          onFocus={() => setIsEditing(true)}
+          onBlur={() => setIsEditing(false)}
+          onChange={e => { setIsEditing(true); setJsonText(e.target.value) }}
           style={{ fontFamily: 'monospace', fontSize: 12, padding: 12 }}
         />
 

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useStore } from '../hooks/useStore'
-import { uid, today, dow, add, P } from '../services/db'
+import { uid, today, dow, add } from '../services/db'
 import { Badge } from '../components/Calendar'
 import RestTimer from '../components/RestTimer'
 
@@ -146,17 +146,20 @@ export default function Daily() {
   const navigate = useNavigate()
   const { S, update, toast } = useStore()
 
-  const [viewDate, setViewDate] = useState(paramDate || today())
-  const d = paramDate || viewDate
+  const d = paramDate || today()
 
   const [selectedExId, setSelectedExId] = useState('')
   const [activeTimerSeconds, setActiveTimerSeconds] = useState(null)
-  const [selectedPlanIdx, setSelectedPlanIdx] = useState(dow(d))
+  const [planSelection, setPlanSelection] = useState({ date: d, idx: dow(d) })
   const [wakeLockActive, setWakeLockActive] = useState(false)
 
   const exById = (id) => S.exercises.find(e => e.id === id)
   const sess = S.sessions.find(s => s.date === d)
+  const sessStatus = sess?.status
   const y = S.plan.days[dow(d)]
+
+  const selectedPlanIdx = planSelection.date === d ? planSelection.idx : dow(d)
+  const setSelectedPlanIdx = (idx) => setPlanSelection({ date: d, idx })
 
   const targetPlanIndex = (selectedPlanIdx !== null && selectedPlanIdx >= 0 && selectedPlanIdx < 7)
     ? selectedPlanIdx
@@ -164,14 +167,14 @@ export default function Daily() {
   const displayPlan = S.plan.days[targetPlanIndex] || y
   const isSubstituted = targetPlanIndex !== dow(d)
 
-  useEffect(() => {
-    setSelectedPlanIdx(dow(d))
-  }, [d])
-
   // Screen Wake Lock during workout so screen doesn't turn off
   useEffect(() => {
     let sentinel = null
     let isMounted = true
+
+    if (sessStatus !== 'in_progress') {
+      return () => { isMounted = false }
+    }
 
     const requestWakeLock = async () => {
       try {
@@ -187,18 +190,14 @@ export default function Daily() {
       }
     }
 
-    if (sess && sess.status === 'in_progress') {
-      requestWakeLock()
-    } else {
-      if (sentinel) sentinel.release().catch(() => {})
-      setWakeLockActive(false)
-    }
+    requestWakeLock()
 
     return () => {
       isMounted = false
+      setWakeLockActive(false)
       if (sentinel) sentinel.release().catch(() => {})
     }
-  }, [sess?.status])
+  }, [sessStatus])
 
   const getPrevExerciseRecord = (exId, exName) => {
     const pastSessions = S.sessions
@@ -431,8 +430,14 @@ export default function Daily() {
 
   const handleSetField = (i, j, field, val) => {
     const R = { reps: [0, 999], repsLeft: [0, 999], repsRight: [0, 999], kg: [0, 500], rest: [0, 1800], rpe: [1, 10] }[field]
-    if (val !== '' && !(+val >= R[0] && +val <= R[1])) {
-      toast(`${field} ต้องอยู่ระหว่าง ${R[0]}–${R[1]}`, true); return
+    if (val !== '') {
+      const num = Number(val)
+      if (!Number.isFinite(num) || !(num >= R[0] && num <= R[1])) {
+        toast(`${field} ต้องอยู่ระหว่าง ${R[0]}–${R[1]}`, true); return
+      }
+      if (field !== 'kg' && !Number.isInteger(num)) {
+        toast('กรุณากรอกจำนวนเต็มเท่านั้น', true); return
+      }
     }
     update(s => {
       const ss = s.sessions.find(x => x.date === d)
@@ -539,7 +544,7 @@ export default function Daily() {
   }
 
   const saveProgress = () => {
-    update(s => {}, false) // just trigger persist with toast
+    update(() => {}, false) // just trigger persist with toast
   }
 
   const completeWorkout = () => {

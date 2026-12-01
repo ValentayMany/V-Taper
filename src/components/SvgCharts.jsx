@@ -39,9 +39,14 @@ export function SvgLine({ points, unit }) {
         </circle>
       ))}
 
-      {/* Axes */}
+      {/* Axes & Unit Legend */}
       <text x="4" y={Y(b) + 4} className="ax" fill="var(--mt)">{+b.toFixed(1)}</text>
       <text x="4" y={Y(a) + 4} className="ax" fill="var(--mt)">{+a.toFixed(1)}</text>
+      {unit && (
+        <text x={W - q} y={16} textAnchor="end" className="ax" fill="var(--g-bright)">
+          ({unit.trim()})
+        </text>
+      )}
       <text x={q} y={H - 8} className="ax" fill="var(--mt)">{points[0].l}</text>
       <text x={W - q} y={H - 8} textAnchor="end" className="ax" fill="var(--mt)">{points[points.length - 1].l}</text>
     </svg>

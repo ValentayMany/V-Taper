@@ -1,7 +1,7 @@
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../hooks/useStore'
-import { uid, today, dow, wk, add, iso } from '../services/db'
+import { uid, today, dow, wk, add } from '../services/db'
 import Calendar, { Badge } from '../components/Calendar'
 import { SvgLine } from '../components/SvgCharts'
 
@@ -38,7 +38,6 @@ export default function Dashboard() {
   const planRestDays = S.plan.days.filter(x => x.rest).length
   const trained = statuses.filter(x => x === 'completed' || x === 'partial').length
   const completed = statuses.filter(x => x === 'completed').length
-  const restDays = statuses.filter(x => x === 'rest' || x === 'swapped_rest').length
   const pc = Math.min(100, Math.round(completed / planWorkouts * 100))
 
   // Weekly total reps & sets (Completed vs Planned)

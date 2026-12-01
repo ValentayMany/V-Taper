@@ -9,9 +9,9 @@ export function StoreProvider({ children }) {
   const [store, setStore] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  const toasts = useRef([])
-  const [, forceToast] = useState(0)
+  const [toasts, setToasts] = useState([])
   const syncTimeoutRef = useRef(null)
+  const lastSyncErrRef = useRef(0)
 
   // Load data: try Supabase first, fallback to localStorage
   useEffect(() => {
@@ -42,6 +42,14 @@ export function StoreProvider({ children }) {
     })()
   }, [])
 
+  const toast = useCallback((text, error = false) => {
+    setToasts(prev => [...prev, { id: Date.now() + Math.random(), text, error }])
+  }, [])
+
+  const removeToast = useCallback((id) => {
+    setToasts(prev => prev.filter(t => t.id !== id))
+  }, [])
+
   // Auto-sync to Supabase in the background (immediate when quiet is false)
   const triggerSupabaseSync = useCallback((nextState, immediate = false) => {
     if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current)
@@ -51,6 +59,11 @@ export function StoreProvider({ children }) {
         save(nextState)
       } catch (e) {
         console.error('Auto sync to Supabase error:', e)
+        const now = Date.now()
+        if (now - lastSyncErrRef.current > 15000) {
+          lastSyncErrRef.current = now
+          toast('ซิงค์คลาวด์ไม่สำเร็จ ข้อมูลยังอยู่ในเครื่อง', true)
+        }
       }
     }
     if (immediate) {
@@ -58,7 +71,7 @@ export function StoreProvider({ children }) {
     } else {
       syncTimeoutRef.current = setTimeout(run, 600)
     }
-  }, [])
+  }, [toast])
 
   // Update local state + persist to localStorage + auto-sync to Supabase
   const update = useCallback((fn, quiet) => {
@@ -69,22 +82,11 @@ export function StoreProvider({ children }) {
       save(next) // local instant save
       triggerSupabaseSync(next, !quiet) // immediate sync on explicit actions (e.g. delete/complete/save)
       if (!quiet) {
-        toasts.current = [...toasts.current, { id: Date.now(), text: 'บันทึกแล้ว ✓', error: false }]
-        forceToast(x => x + 1)
+        setToasts(t => [...t, { id: Date.now() + Math.random(), text: 'บันทึกแล้ว ✓', error: false }])
       }
       return next
     })
   }, [triggerSupabaseSync])
-
-  const toast = useCallback((text, error = false) => {
-    toasts.current = [...toasts.current, { id: Date.now(), text, error }]
-    forceToast(x => x + 1)
-  }, [])
-
-  const removeToast = useCallback((id) => {
-    toasts.current = toasts.current.filter(t => t.id !== id)
-    forceToast(x => x + 1)
-  }, [])
 
   const reset = useCallback(async () => {
     const s = seed()
@@ -123,7 +125,7 @@ export function StoreProvider({ children }) {
   return (
     <StoreCtx.Provider value={{
       S: store, loading, update, persist: update, toast,
-      toasts: toasts.current, removeToast, reset, importData,
+      toasts, removeToast, reset, importData,
       reload, syncNow,
     }}>
       {children}

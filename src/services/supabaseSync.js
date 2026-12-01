@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { today, uid } from './db'
+import { today } from './db'
 import { seed } from './seedData'
 
 const DN = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
@@ -19,12 +19,18 @@ export async function loadFromSupabase() {
   // If no plan_days exist, user is new → return null so caller can seed
   if (!planDays || planDays.length === 0) return null
 
+  const exList = (exercises || []).map(e => ({
+    id: e.id, name: e.name, muscle: e.muscle, equip: e.equipment,
+    sets: e.default_sets, reps: e.default_reps, rest: e.default_rest,
+  }))
+  const findExByName = (name) => name
+    ? exList.find(e => e.name.trim().toLowerCase() === name.trim().toLowerCase())
+    : null
+  const findExById = (id) => id ? exList.find(e => e.id === id) : null
+
   return {
     v: 1,
-    exercises: (exercises || []).map(e => ({
-      id: e.id, name: e.name, muscle: e.muscle, equip: e.equipment,
-      sets: e.default_sets, reps: e.default_reps, rest: e.default_rest,
-    })),
+    exercises: exList,
     settings: { start: today() },
     sessions: (() => {
       // Deduplicate by session_date (keep the latest/completed)
@@ -39,15 +45,34 @@ export async function loadFromSupabase() {
         return {
           id: s.id, date: s.session_date, dayName: s.day_name,
           status: s.status, note: s.note || '', startedAt: null,
-          exercises: sexs.map(se => ({
-            dbId: se.id, exId: null, name: se.name, muscle: se.muscle,
-            targetSets: se.target_sets, targetReps: se.target_reps,
-            rest: se.rest, done: se.done, note: se.note || '',
-            sets: (sets || []).filter(st => st.session_exercise_id === se.id).sort((a, b) => a.set_no - b.set_no).map(st => ({
-              dbId: st.id, reps: st.reps ?? '', kg: st.weight_kg ?? '', rest: st.rest_sec ?? '', rpe: st.rpe ?? '',
-              done: !!(se.done && st.reps > 0),
-            })),
-          })),
+          exercises: sexs.map(se => {
+            const matchedEx = findExByName(se.name)
+            return {
+              dbId: se.id,
+              exId: matchedEx ? matchedEx.id : null,
+              name: se.name,
+              muscle: se.muscle,
+              equip: matchedEx?.equip || '-',
+              targetSets: se.target_sets,
+              targetReps: se.target_reps,
+              repRange: matchedEx?.repRange || '',
+              perSide: !!matchedEx?.perSide,
+              timed: !!matchedEx?.timed,
+              rest: se.rest,
+              done: se.done,
+              note: se.note || '',
+              sets: (sets || []).filter(st => st.session_exercise_id === se.id).sort((a, b) => a.set_no - b.set_no).map(st => ({
+                dbId: st.id,
+                reps: st.reps ?? '',
+                repsLeft: st.reps_left ?? '',
+                repsRight: st.reps_right ?? '',
+                kg: st.weight_kg ?? '',
+                rest: st.rest_sec ?? '',
+                rpe: st.rpe ?? '',
+                done: st.done != null ? Boolean(st.done) : !!(se.done && st.reps > 0),
+              })),
+            }
+          }),
         }
       })
     })(),
@@ -62,9 +87,19 @@ export async function loadFromSupabase() {
         const items = (plannedExercises || []).filter(pe => pe.plan_day_id === pd.id).sort((a, b) => a.position - b.position)
         return {
           dbId: pd.id, name: pd.name, rest: pd.is_rest,
-          items: items.map(pe => ({
-            dbId: pe.id, id: pe.id, exId: pe.exercise_id, sets: pe.sets, reps: pe.reps, rest: pe.rest,
-          })),
+          items: items.map(pe => {
+            const matchedEx = findExById(pe.exercise_id)
+            return {
+              dbId: pe.id,
+              id: pe.id,
+              exId: pe.exercise_id,
+              sets: pe.sets,
+              reps: pe.reps,
+              rest: pe.rest,
+              ...(matchedEx?.perSide ? { perSide: true } : {}),
+              ...(matchedEx?.timed ? { timed: true } : {}),
+            }
+          }),
         }
       }),
     },
@@ -238,12 +273,22 @@ async function performSyncToSupabase(s) {
                 session_exercise_id: seId,
                 set_no: idx + 1,
                 reps: st.reps !== '' && st.reps != null ? Number(st.reps) : null,
+                reps_left: st.repsLeft !== '' && st.repsLeft != null ? Number(st.repsLeft) : null,
+                reps_right: st.repsRight !== '' && st.repsRight != null ? Number(st.repsRight) : null,
                 weight_kg: st.kg !== '' && st.kg != null ? Number(st.kg) : null,
                 rest_sec: st.rest !== '' && st.rest != null ? Number(st.rest) : null,
-                rpe: st.rpe !== '' && st.rpe != null ? Number(st.rpe) : null
+                rpe: st.rpe !== '' && st.rpe != null ? Number(st.rpe) : null,
+                done: !!st.done,
               }))
               if (setRows.length > 0) {
-                const { data: insertedSets, error: insSetErr } = await supabase.from('workout_sets').insert(setRows).select()
+                let { data: insertedSets, error: insSetErr } = await supabase.from('workout_sets').insert(setRows).select()
+                if (insSetErr && (insSetErr.code === 'PGRST204' || insSetErr.message?.includes('column'))) {
+                  // Fallback if SQL migration 001_add_columns.sql has not been run yet
+                  const legacyRows = setRows.map(({ reps_left: _rl, reps_right: _rr, done: _d, ...rest }) => rest)
+                  const retry = await supabase.from('workout_sets').insert(legacyRows).select()
+                  insertedSets = retry.data
+                  insSetErr = retry.error
+                }
                 if (insSetErr) console.error('Insert workout_sets error:', insSetErr)
                 if (insertedSets) {
                   insertedSets.forEach((row, k) => {
