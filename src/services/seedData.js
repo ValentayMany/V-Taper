@@ -4,14 +4,17 @@ const BASE_EXERCISES = [
   { name: 'Push-up Board (Green Position)', muscle: 'Chest', equip: 'Push-up Board', sets: 3, reps: 15, repRange: '15', rest: 90 },
   { name: 'Feet-elevated Push-up', muscle: 'Chest', equip: 'Push-up Board', sets: 3, reps: 12, repRange: '12', rest: 90 },
   { name: 'Dumbbell Floor Press', muscle: 'Chest', equip: 'Dumbbell', sets: 3, reps: 15, repRange: '15', rest: 90 },
+  { name: 'Dumbbell Squeeze Press', muscle: 'Chest', equip: 'Dumbbell', sets: 3, reps: 15, repRange: '15', rest: 75 },
   { name: 'Dumbbell Fly', muscle: 'Chest', equip: 'Dumbbell', sets: 3, reps: 15, repRange: '15', rest: 75 },
   { name: 'Incline Dumbbell Press', muscle: 'Chest', equip: 'Dumbbell', sets: 3, reps: 12, repRange: '10–12', rest: 90 },
   { name: 'Dumbbell Lateral Raise', muscle: 'Shoulders', equip: 'Dumbbell', sets: 4, reps: 20, repRange: '20', rest: 60 },
+  { name: 'Pike Push-up', muscle: 'Shoulders', equip: 'Bodyweight', sets: 2, reps: 10, repRange: '10', rest: 75 },
   { name: 'Dumbbell Overhead Press', muscle: 'Shoulders', equip: 'Dumbbell', sets: 2, reps: 15, repRange: '15', rest: 75 },
   { name: 'Dumbbell Reverse Fly', muscle: 'Shoulders', equip: 'Dumbbell', sets: 4, reps: 15, repRange: '15', rest: 60 },
   { name: 'One-arm Dumbbell Row', muscle: 'Back', equip: 'Dumbbell', sets: 4, reps: 15, repRange: '15', rest: 75, perSide: true },
   { name: 'Dumbbell Shoulder Press', muscle: 'Shoulders', equip: 'Dumbbell', sets: 3, reps: 10, repRange: '8–12', rest: 90 },
   { name: 'Biceps Curl', muscle: 'Biceps', equip: 'Dumbbell', sets: 3, reps: 15, repRange: '15', rest: 60 },
+  { name: 'Zottman Curl', muscle: 'Biceps', equip: 'Dumbbell', sets: 3, reps: 12, repRange: '12', rest: 60 },
   { name: 'Concentration Curl', muscle: 'Biceps', equip: 'Dumbbell', sets: 3, reps: 15, repRange: '15', rest: 60 },
   { name: 'Overhead Triceps Extension', muscle: 'Triceps', equip: 'Dumbbell', sets: 3, reps: 15, repRange: '15', rest: 60 },
   { name: 'Goblet Squat', muscle: 'Legs', equip: 'Dumbbell', sets: 3, reps: 15, repRange: '15', rest: 90 },
@@ -38,7 +41,7 @@ export const NEW_WEEKLY_PROGRAM = [
       { name: 'Push-up Board (Green Position)', sets: 3, reps: 15, repRange: '15', rest: 90 },
       { name: 'Dumbbell Floor Press', sets: 3, reps: 15, repRange: '15', rest: 90 },
       { name: 'Dumbbell Lateral Raise', sets: 4, reps: 20, repRange: '20', rest: 60 },
-      { name: 'Dumbbell Overhead Press', sets: 2, reps: 15, repRange: '15', rest: 75 },
+      { name: 'Pike Push-up', sets: 2, reps: 10, repRange: '10', rest: 75 },
       { name: 'One-arm Dumbbell Row', sets: 4, reps: 15, repRange: '15', rest: 75, perSide: true },
       { name: 'Biceps Curl', sets: 3, reps: 15, repRange: '15', rest: 60 },
     ],
@@ -59,7 +62,7 @@ export const NEW_WEEKLY_PROGRAM = [
     rest: false,
     items: [
       { name: 'Feet-elevated Push-up', sets: 3, reps: 12, repRange: '12', rest: 90 },
-      { name: 'Dumbbell Fly', sets: 3, reps: 15, repRange: '15', rest: 75 },
+      { name: 'Dumbbell Squeeze Press', sets: 3, reps: 15, repRange: '15', rest: 75 },
       { name: 'Dumbbell Lateral Raise', sets: 4, reps: 20, repRange: '20', rest: 60 },
       { name: 'Dumbbell Reverse Fly', sets: 4, reps: 15, repRange: '15', rest: 60 },
       { name: 'Bent-over Dumbbell Row', sets: 4, reps: 15, repRange: '15', rest: 75 },
@@ -77,7 +80,7 @@ export const NEW_WEEKLY_PROGRAM = [
       { name: 'Calf Raise', sets: 2, reps: 20, repRange: '20', rest: 45 },
       { name: 'Side Plank', sets: 2, reps: 40, repRange: '40 วินาที', rest: 45, timed: true, perSide: true },
       { name: 'Dumbbell Lateral Raise', sets: 2, reps: 20, repRange: '20', rest: 60 },
-      { name: 'Concentration Curl', sets: 3, reps: 15, repRange: '15', rest: 60 },
+      { name: 'Zottman Curl', sets: 3, reps: 12, repRange: '12', rest: 60 },
       { name: 'Overhead Triceps Extension', sets: 3, reps: 15, repRange: '15', rest: 60 },
     ],
   },
@@ -159,17 +162,18 @@ export function migrateStore(store) {
   let changed = false
   ensureProgramExercises(store)
 
-  const forceLean4V2 = typeof localStorage !== 'undefined' && localStorage.getItem('vtaper.forceLean4.v2') === '1'
-  if (!forceLean4V2) {
+  const forceLean4V3 = typeof localStorage !== 'undefined' && localStorage.getItem('vtaper.forceLean4.v3') === '1'
+  if (!forceLean4V3) {
     applyLeanVTaperProgram(store)
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem('vtaper.planV2', '1')
       localStorage.setItem('vtaper.forceLean4.v1', '1')
       localStorage.setItem('vtaper.forceLean4.v2', '1')
+      localStorage.setItem('vtaper.forceLean4.v3', '1')
     }
     changed = true
   } else {
-    store.planVersion = 3
+    store.planVersion = 4
   }
 
   const dupCleaned = typeof localStorage !== 'undefined' && localStorage.getItem('vtaper.cleanedDupSets.v1') === '1'
