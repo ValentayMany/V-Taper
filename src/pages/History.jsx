@@ -4,6 +4,7 @@ import { useStore } from '../hooks/useStore'
 import { Badge } from '../components/Calendar'
 
 const MU = ['Chest', 'Shoulders', 'Back', 'Biceps', 'Triceps', 'Legs', 'Glutes', 'Calves', 'Core']
+const PAGE_SIZE = 5
 
 export default function History() {
   const { S, toast } = useStore()
@@ -11,6 +12,7 @@ export default function History() {
   const [filterDate, setFilterDate] = useState('')
   const [filterMuscle, setFilterMuscle] = useState('')
   const [expandedEx, setExpandedEx] = useState({})
+  const [page, setPage] = useState(1)
 
   const toggleExpand = (key) => setExpandedEx(prev => ({ ...prev, [key]: !prev[key] }))
 
@@ -18,7 +20,16 @@ export default function History() {
     .sort((a, b) => a.date < b.date ? 1 : -1)
     .filter(s => (!filterDate || s.date === filterDate) && (!filterMuscle || (s.exercises || []).some(e => e.muscle === filterMuscle)))
 
-  const clearFilters = () => { setFilterDate(''); setFilterMuscle('') }
+  const totalPages = Math.max(1, Math.ceil(sessions.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const visibleSessions = sessions.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+
+  const goPage = (p) => {
+    setPage(p)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const clearFilters = () => { setFilterDate(''); setFilterMuscle(''); setPage(1) }
 
   // Summary stats for filtered sessions
   const workoutSessions = sessions.filter(s => s.status !== 'rest')
@@ -175,10 +186,10 @@ export default function History() {
             <input
               type="date"
               value={filterDate}
-              onChange={e => setFilterDate(e.target.value)}
+              onChange={e => { setFilterDate(e.target.value); setPage(1) }}
               style={{ fontWeight: 500, flex: 1, minWidth: 130 }}
             />
-            <select value={filterMuscle} onChange={e => setFilterMuscle(e.target.value)} style={{ flex: 1, minWidth: 130 }}>
+            <select value={filterMuscle} onChange={e => { setFilterMuscle(e.target.value); setPage(1) }} style={{ flex: 1, minWidth: 130 }}>
               <option value="">ทุกกลุ่มกล้ามเนื้อ</option>
               {MU.map(m => <option key={m} value={m}>{m}</option>)}
             </select>
@@ -228,7 +239,8 @@ export default function History() {
           <p className="mut" style={{ margin: '6px 0 0' }}>เริ่มฝึกซ้อมวันนี้เพื่อเริ่มบันทึกประวัติความคืบหน้าแรกของคุณ</p>
         </div>
       ) : (
-        sessions.map(s => {
+        <>
+          {visibleSessions.map(s => {
           const exercises = (s.exercises || []).filter(e => !filterMuscle || e.muscle === filterMuscle)
           const sessSets = exercises.reduce((acc, e) => acc + (e.sets || []).filter(x => +x.reps > 0).length, 0)
           const sessReps = exercises.reduce((acc, e) => acc + (e.sets || []).reduce((sa, x) => sa + (+x.reps || 0), 0), 0)
@@ -403,7 +415,34 @@ export default function History() {
               </div>
             </div>
           )
-        })
+        })}
+
+          {totalPages > 1 && (
+            <div className="card" style={{ padding: '12px 14px' }}>
+              <div className="sp" style={{ gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  className="b s"
+                  disabled={safePage <= 1}
+                  onClick={() => goPage(safePage - 1)}
+                  style={{ opacity: safePage <= 1 ? 0.45 : 1 }}
+                >
+                  ‹ ก่อนหน้า
+                </button>
+                <span className="mut" style={{ fontSize: 13, fontWeight: 600 }}>
+                  หน้า <b style={{ color: 'var(--g-bright)' }}>{safePage}</b> / {totalPages} · ทั้งหมด {sessions.length} วัน
+                </span>
+                <button
+                  className="b s"
+                  disabled={safePage >= totalPages}
+                  onClick={() => goPage(safePage + 1)}
+                  style={{ opacity: safePage >= totalPages ? 0.45 : 1 }}
+                >
+                  ถัดไป ›
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </>
   )
