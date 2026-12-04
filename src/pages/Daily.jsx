@@ -9,14 +9,20 @@ const DN = ['วันจันทร์ (Monday)', 'วันอังคาร
 
 const getHomeGuide = (name = '') => {
   const n = name.toLowerCase()
-  if (n.includes('push-up board') || n.includes('green position') || (n.includes('push-up') && !n.includes('close'))) {
+  if (n.includes('pike push-up')) {
     return {
-      badgeText: '🟢 ช่องสีเขียว (Chest)',
+      badgeText: '🔱 ไหล่หน้า & ไหล่กลาง (Pike)',
+      badgeBg: 'rgba(245, 158, 11, 0.15)',
+      badgeColor: '#fbbf24',
+      tip: 'ยกก้นสูงเป็นตัว V คว่ำ ทิ้งศีรษะลงไปด้านหน้ามือ (ไม่ทิ้งตรงกลาง) กดแรงลงหัวไหล่เต็มๆ'
+    }
+  }
+  if (n.includes('feet-elevated')) {
+    return {
+      badgeText: '🟢 อกบน (Incline Push-up)',
       badgeBg: 'rgba(16, 185, 129, 0.15)',
       badgeColor: '#34d399',
-      title: 'บอร์ดวิดพื้น: ช่องสีเขียว (สร้างอกกว้าง)',
-      tip: 'กางศอก 45 องศากับลำตัว (ไม่กาง 90 องศาเพื่อเซฟไหล่) เกร็งหน้าท้องลำตัวตรง',
-      proTip: '💡 ทริคอกบน: นำขาวางบนเตียง/เก้าอี้ (Decline) น้ำหนักตัวจะลงยอดอกถึง 75% แน่นเหมือนยกเบนช์เพรสหนักๆ!'
+      tip: 'วางเท้าบนเตียงหรือเก้าอี้ กางศอก 45° เกร็งหน้าท้องลำตัวตรง ลงช้าๆ 2–3 วินาที'
     }
   }
   if (n.includes('close-grip') || n.includes('triceps push-up')) {
@@ -24,9 +30,87 @@ const getHomeGuide = (name = '') => {
       badgeText: '🔵 ช่องชิดกลาง (Triceps)',
       badgeBg: 'rgba(56, 189, 248, 0.15)',
       badgeColor: '#38bdf8',
-      title: 'บอร์ดวิดพื้น: ช่องแคบ (เน้นหลังแขน + อกใน)',
-      tip: 'เสียบด้ามจับช่องชิดกลาง ขนานลำตัว หนีบข้อศอกแนบชิดสีข้างขณะลดตัวลง',
-      proTip: '💡 ทริคแขนแน่น: ที่จุดบนสุด ล็อคข้อศอกและเกร็งหลังแขนค้างไว้ 1 วินาทีเพื่อบีบเลือดเข้ากล้ามเนื้อ'
+      tip: 'เสียบด้ามจับช่องชิดกลาง หนีบข้อศอกแนบชิดสีข้างขณะลดตัวลง เกร็งหลังแขนที่จุดบนสุด'
+    }
+  }
+  if (n.includes('push-up board') || n.includes('green position') || n.includes('push-up')) {
+    return {
+      badgeText: '🟢 ช่องสีเขียว (Chest)',
+      badgeBg: 'rgba(16, 185, 129, 0.15)',
+      badgeColor: '#34d399',
+      tip: 'กางศอก 45 องศากับลำตัว (ไม่กาง 90° เพื่อเซฟไหล่) เกร็งหน้าท้องลำตัวตรง'
+    }
+  }
+  if (n.includes('squeeze press')) {
+    return {
+      badgeText: '💥 อกในตึงแน่น (Squeeze Press)',
+      badgeBg: 'rgba(16, 185, 129, 0.15)',
+      badgeColor: '#34d399',
+      tip: 'นอนหงายบีบดัมเบล 5kg สองข้างเข้าหากันตลอดเวลาขณะดันขึ้น-ลง เพิ่มแรงตึงหน้าอกเต็มที่'
+    }
+  }
+  if (n.includes('reverse fly')) {
+    return {
+      badgeText: '🦅 ไหล่หลัง 3 มิติ (Rear Delts)',
+      badgeBg: 'rgba(245, 158, 11, 0.15)',
+      badgeColor: '#fbbf24',
+      tip: 'พับสะโพกโน้มตัวเกือบขนานพื้น กางแขนออกด้านข้างเน้นบีบไหล่หลัง ห้ามเหวี่ยงตัว'
+    }
+  }
+  if (n.includes('zottman')) {
+    return {
+      badgeText: '🔄 แขนครบมัด (Zottman Curl)',
+      badgeBg: 'rgba(139, 92, 246, 0.15)',
+      badgeColor: '#a78bfa',
+      tip: 'ยกขึ้นแบบหงายฝ่ามือ → หมุนข้อมือคว่ำลงที่จุดบน → ลดลงช้าๆ 3 วิ เพื่อโดนทั้งหน้าแขนและปลายแขน'
+    }
+  }
+  if (n.includes('goblet squat')) {
+    return {
+      badgeText: '🦵 ต้นขาหน้า & แกนกลาง (Goblet)',
+      badgeBg: 'rgba(16, 185, 129, 0.15)',
+      badgeColor: '#34d399',
+      tip: 'ถือดัมเบลชิดอก ยืดอกตรง นั่งลงลึกให้ศอกอยู่ด้านในเข่า แล้วดันส้นเท้าขึ้น'
+    }
+  }
+  if (n.includes('romanian deadlift')) {
+    return {
+      badgeText: '🦵 แฮมสตริง & สะโพก (RDL)',
+      badgeBg: 'rgba(16, 185, 129, 0.15)',
+      badgeColor: '#34d399',
+      tip: 'เข่างอเล็กน้อยค้างไว้ ดันสะโพกไปด้านหลัง รูดดัมเบลชิดหน้าแข้งจนตึงหลังขาแล้วบีบก้นขึ้น'
+    }
+  }
+  if (n.includes('glute bridge')) {
+    return {
+      badgeText: '🍑 สะโพกกระชับ (Glute Bridge)',
+      badgeBg: 'rgba(16, 185, 129, 0.15)',
+      badgeColor: '#34d399',
+      tip: 'วางดัมเบลบนสะโพก ชันเข่า ดันสะโพกขึ้นสุดแล้วบีบก้นค้าง 1–2 วินาที (ไม่แอ่นหลังล่าง)'
+    }
+  }
+  if (n.includes('calf raise')) {
+    return {
+      badgeText: '🦶 น่องคมชัด (Calf Raise)',
+      badgeBg: 'rgba(16, 185, 129, 0.15)',
+      badgeColor: '#34d399',
+      tip: 'ยืนปลายเท้าบนขอบขั้นบันได/หนังสือ เขย่งสุดค้าง 1 วิ แล้วหย่อนส้นเท้าลงยืดสุด'
+    }
+  }
+  if (n.includes('side plank')) {
+    return {
+      badgeText: '⚡ เอวคอด V-Taper (Obliques)',
+      badgeBg: 'rgba(245, 158, 11, 0.15)',
+      badgeColor: '#fbbf24',
+      tip: 'ศอกอยู่ใต้หัวไหล่ ดันสะโพกขึ้นให้ลำตัวตรงเป็นเส้นเดียว เกร็งเอวด้านล่างค้างนิ่ง'
+    }
+  }
+  if (n.includes('plank')) {
+    return {
+      badgeText: '🛡️ แกนกลางลำตัว (Core)',
+      badgeBg: 'rgba(245, 158, 11, 0.15)',
+      badgeColor: '#fbbf24',
+      tip: 'ศอกอยู่ใต้หัวไหล่ เกร็งหน้าท้องและขมิบก้นให้ลำตัวตรงเป็นเส้นเดียว ห้ามก้นโด่งหรือหลังแอ่น'
     }
   }
   if (n.includes('lateral raise')) {
@@ -150,8 +234,14 @@ export default function Daily() {
 
   const [selectedExId, setSelectedExId] = useState('')
   const [activeTimerSeconds, setActiveTimerSeconds] = useState(null)
+  const [timerMode, setTimerMode] = useState('rest')
   const [planSelection, setPlanSelection] = useState({ date: d, idx: dow(d) })
   const [wakeLockActive, setWakeLockActive] = useState(false)
+
+  const startTimer = (sec, mode = 'rest') => {
+    setTimerMode(mode)
+    setActiveTimerSeconds(sec)
+  }
 
   const exById = (id) => S.exercises.find(e => e.id === id)
   const sess = S.sessions.find(s => s.date === d)
@@ -473,7 +563,7 @@ export default function Daily() {
 
       // Auto-trigger rest timer if completed and has reps
       if (newDone && +st.reps > 0) {
-        setActiveTimerSeconds(st.rest || ex.rest || 60)
+        startTimer(st.rest || ex.rest || 60, 'rest')
       }
 
       // If all sets in this exercise are marked done, mark the exercise done
@@ -895,8 +985,18 @@ export default function Daily() {
                       </div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                      {sess.status !== 'completed' && isTimed && (
+                        <button
+                          className="b s"
+                          onClick={() => startTimer(e.targetReps || 45, 'hold')}
+                          style={{ padding: '6px 10px', fontSize: 12, borderColor: 'rgba(245, 158, 11, 0.4)', color: '#fbbf24' }}
+                          title="จับเวลาค้างท่า"
+                        >
+                          🔥 ค้างท่า {e.targetReps || 45}s
+                        </button>
+                      )}
                       {sess.status !== 'completed' && (
-                        <button className="b s" onClick={() => setActiveTimerSeconds(e.rest || 60)} style={{ padding: '6px 10px', fontSize: 12 }}>
+                        <button className="b s" onClick={() => startTimer(e.rest || 60, 'rest')} style={{ padding: '6px 10px', fontSize: 12 }}>
                           ⏱ {e.rest || 60}s
                         </button>
                       )}
@@ -1270,8 +1370,9 @@ export default function Daily() {
       {activeTimerSeconds !== null && (
         <RestTimer
           initialSeconds={activeTimerSeconds}
+          mode={timerMode}
           onFinish={() => {
-            toast('🔔 ครบเวลาพักแล้ว! เริ่มยกเซ็ตต่อไปได้เลย 💪')
+            toast(timerMode === 'hold' ? '🔥 ครบเวลาค้างท่าแล้ว! เยี่ยมมาก 💪' : '🔔 ครบเวลาพักแล้ว! เริ่มยกเซ็ตต่อไปได้เลย 💪')
             setActiveTimerSeconds(null)
           }}
           onCancel={() => setActiveTimerSeconds(null)}

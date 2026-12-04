@@ -28,7 +28,8 @@ function playCompletionBeeps() {
   }
 }
 
-export default function RestTimer({ initialSeconds, onFinish, onCancel }) {
+export default function RestTimer({ initialSeconds, mode = 'rest', onFinish, onCancel }) {
+  const isHold = mode === 'hold'
   const [timeLeft, setTimeLeft] = useState(initialSeconds)
   const [totalTime, setTotalTime] = useState(initialSeconds)
   const [isPaused, setIsPaused] = useState(false)
@@ -86,8 +87,10 @@ export default function RestTimer({ initialSeconds, onFinish, onCancel }) {
       background: 'rgba(18, 24, 32, 0.96)',
       backdropFilter: 'blur(16px)',
       WebkitBackdropFilter: 'blur(16px)',
-      border: '1px solid rgba(16, 185, 129, 0.45)',
-      boxShadow: '0 12px 32px rgba(0, 0, 0, 0.7), 0 0 20px rgba(16, 185, 129, 0.25)',
+      border: isHold ? '1px solid rgba(245, 158, 11, 0.55)' : '1px solid rgba(16, 185, 129, 0.45)',
+      boxShadow: isHold
+        ? '0 12px 32px rgba(0, 0, 0, 0.7), 0 0 20px rgba(245, 158, 11, 0.25)'
+        : '0 12px 32px rgba(0, 0, 0, 0.7), 0 0 20px rgba(16, 185, 129, 0.25)',
       borderRadius: 'var(--radius-lg)',
       padding: '14px 18px',
       animation: 'slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
@@ -95,16 +98,16 @@ export default function RestTimer({ initialSeconds, onFinish, onCancel }) {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ fontSize: 22, animation: timeLeft > 0 && !isPaused ? 'pulse 1s infinite' : 'none' }}>
-            ⏱️
+            {isHold ? '🔥' : '⏱️'}
           </span>
           <div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--mt)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              เวลาพักระหว่างเซ็ต
+            <div style={{ fontSize: 12, fontWeight: 600, color: isHold ? '#fbbf24' : 'var(--mt)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              {isHold ? 'จับเวลาค้างท่า (HOLD)' : 'เวลาพักระหว่างเซ็ต'}
             </div>
             <div style={{
               fontSize: 26,
               fontWeight: 800,
-              color: timeLeft <= 5 ? 'var(--r)' : 'var(--g-bright)',
+              color: timeLeft <= 5 ? 'var(--r)' : isHold ? '#fbbf24' : 'var(--g-bright)',
               fontVariantNumeric: 'tabular-nums',
               lineHeight: 1.1,
             }}>

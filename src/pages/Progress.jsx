@@ -83,6 +83,27 @@ export default function Progress() {
       return r ? { l: s.date.slice(5), v: r } : null
     }).filter(Boolean)
 
+  // All-Time Personal Records (PRs) per exercise
+  const prMap = {}
+  ;(S.sessions || []).forEach(s => {
+    if (s.status === 'rest') return
+    ;(s.exercises || []).forEach(e => {
+      const key = (e.name || '').trim().toLowerCase()
+      if (!key) return
+      const isTimed = !!(e.timed || S.exercises.find(ex => ex.name.toLowerCase() === key)?.timed)
+      ;(e.sets || []).forEach(st => {
+        const reps = +st.reps || 0
+        if (reps <= 0) return
+        const kg = +st.kg || 0
+        const cur = prMap[key]
+        if (!cur || reps > cur.reps || (reps === cur.reps && kg > cur.kg)) {
+          prMap[key] = { name: e.name, reps, kg, date: s.date, timed: isTimed }
+        }
+      })
+    })
+  })
+  const allTimePRs = Object.values(prMap).sort((a, b) => (a.date < b.date ? 1 : -1))
+
   // Add measurement
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -313,6 +334,33 @@ export default function Progress() {
         <h3>🎯 อัตราการฝึกสำเร็จตามแผนรายสัปดาห์ (%)</h3>
         <SvgBars points={cr} unit="%" max={100} />
       </div>
+
+      {allTimePRs.length > 0 && (
+        <div className="card">
+          <div className="sp" style={{ marginBottom: 12 }}>
+            <h3 style={{ margin: 0 }}>🏆 สถิติสูงสุดตลอดกาล (All-Time PRs)</h3>
+            <span className="mut" style={{ fontSize: 12 }}>{allTimePRs.length} ท่า</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 8 }}>
+            {allTimePRs.map(pr => (
+              <div key={pr.name} style={{
+                background: 'var(--c2)',
+                border: '1px solid var(--ln)',
+                borderRadius: 'var(--radius-sm)',
+                padding: '9px 11px'
+              }}>
+                <div style={{ fontWeight: 600, fontSize: 13.5, marginBottom: 4 }}>{pr.name}</div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12 }}>
+                  <b style={{ color: '#fbbf24' }}>
+                    {pr.reps} {pr.timed ? 'วิ' : 'ครั้ง'}{pr.kg > 0 ? ` @ ${pr.kg}kg` : ' (BW)'}
+                  </b>
+                  <span className="mut" style={{ fontSize: 11 }}>{pr.date}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </>
   )
 }
