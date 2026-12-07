@@ -639,6 +639,20 @@ tr:last-child td {
   }
 }
 
+/* Set Row Grid (Compact 1-row on desktop & mobile) */
+.set-row-grid {
+  display: grid;
+  grid-template-columns: 28px minmax(80px, 1fr) 64px 56px 40px 30px;
+  align-items: center;
+  gap: 8px;
+}
+.set-row-grid input.n {
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  padding: 7px 4px;
+}
+
 /* Set Card Input Grid (Desktop: 4 columns in 1 sleek row) */
 .set-input-grid {
   display: grid;
@@ -727,6 +741,19 @@ tr:last-child td {
   .bd {
     font-size: 12.5px;
     padding: 4px 10px;
+  }
+
+  /* Daily compact 1-row set layout on mobile */
+  .set-row-grid {
+    grid-template-columns: 24px minmax(64px, 1fr) 48px 42px 36px 26px;
+    gap: 4px;
+  }
+  .set-row-grid input.n {
+    width: 100% !important;
+    box-sizing: border-box;
+    font-size: 15px !important;
+    font-weight: 700;
+    padding: 7px 2px;
   }
 
   /* Daily set card input fields – 2x2 grid & full width on mobile */

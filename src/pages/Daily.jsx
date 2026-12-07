@@ -237,6 +237,8 @@ export default function Daily() {
   const [timerMode, setTimerMode] = useState('rest')
   const [planSelection, setPlanSelection] = useState({ date: d, idx: dow(d) })
   const [wakeLockActive, setWakeLockActive] = useState(false)
+  const [openGuides, setOpenGuides] = useState({})
+  const [openNotes, setOpenNotes] = useState({})
 
   const startTimer = (sec, mode = 'rest') => {
     setTimerMode(mode)
@@ -955,48 +957,72 @@ export default function Daily() {
             const isBW = isBodyweightExercise(e.name)
             const isTimed = isTimedExercise(e)
             const isPerSide = isPerSideExercise(e)
-            const unitLabel = isTimed ? 'วินาที' : 'ครั้ง'
-            const targetDisplay = e.repRange || `${e.targetReps} ${isTimed ? 'วิ' : 'ครั้ง'}${isPerSide ? '/ข้าง' : ''}`
+            const unitLabel = isTimed ? 'วิ' : 'ครั้ง'
+            const targetDisplay = e.repRange || `${e.targetReps} ${unitLabel}${isPerSide ? '/ข้าง' : ''}`
             const doneSetsCount = e.sets.filter(s => s.done || +s.reps > 0).length
             const targetSetsCount = e.targetSets || e.sets.length || 3
             const progressPercent = Math.min(100, Math.round((doneSetsCount / targetSetsCount) * 100))
 
+            let latestStr = ''
+            if (prevRecord) {
+              const repsArr = prevRecord.sets.map(st => st.reps)
+              const allSame = repsArr.length > 1 && repsArr.every(r => String(r) === String(repsArr[0]))
+              latestStr = allSame ? `${repsArr.length}×${repsArr[0]}` : repsArr.join('/')
+            }
+
             return (
-              <div key={i} className={`card ${e.done ? 'dn' : ''}`} style={{ borderColor: e.done ? 'var(--g2)' : undefined }}>
+              <div key={i} className={`card ${e.done ? 'dn' : ''}`} style={{ borderColor: e.done ? 'var(--g2)' : undefined, padding: '14px' }}>
                 {/* Exercise Header */}
-                <div style={{ borderBottom: '1px solid var(--ln)', paddingBottom: 10, marginBottom: 12 }}>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <div style={{ paddingBottom: 8, marginBottom: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <b style={{ fontSize: 16 }}>{e.name}</b>
+                        <b style={{ fontSize: 15.5 }}>{e.name}</b>
                         <span className="bd" style={{ background: 'var(--c2)', fontSize: 10.5 }}>{e.muscle}</span>
-                        {isBW && (
-                          <span className="bd" style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#34d399', fontSize: 10.5 }}>BW</span>
-                        )}
-                        {isPerSide && (
-                          <span className="bd" style={{ background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', fontSize: 10.5 }}>ซ้าย/ขวา</span>
-                        )}
-                        {isTimed && (
-                          <span className="bd" style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#fbbf24', fontSize: 10.5 }}>จับเวลา</span>
-                        )}
+                        {isBW && <span className="bd" style={{ background: 'rgba(16, 185, 129, 0.14)', color: '#34d399', fontSize: 10 }}>BW</span>}
+                        {isPerSide && <span className="bd" style={{ background: 'rgba(56, 189, 248, 0.14)', color: '#38bdf8', fontSize: 10 }}>ซ้าย/ขวา</span>}
                       </div>
-                      <div className="mut" style={{ fontSize: 12.5, marginTop: 3 }}>
-                        {e.targetSets} เซ็ต × {targetDisplay} · พัก {e.rest}วิ
+                      <div className="mut" style={{ fontSize: 12, marginTop: 3, lineHeight: 1.4 }}>
+                        {e.targetSets}×{targetDisplay} · พัก {e.rest}s
+                        {sess.status !== 'completed' && latestStr && (
+                          <span> · <span style={{ color: 'var(--b)' }}>ล่าสุด {latestStr}</span></span>
+                        )}
+                        {sess.status !== 'completed' && nextRec && (
+                          <span> · <span style={{ color: 'var(--g-bright)', fontWeight: 600 }}>🎯 {nextRec.shortText}</span></span>
+                        )}
                       </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                      {sess.status !== 'completed' && homeGuide && (
+                        <button
+                          type="button"
+                          className={`b s ${openGuides[i] ? 'p' : ''}`}
+                          onClick={() => setOpenGuides(g => ({ ...g, [i]: !g[i] }))}
+                          style={{ padding: '5px 8px', fontSize: 12, minHeight: 30 }}
+                          title="ดูวิธีเล่น"
+                        >
+                          💡
+                        </button>
+                      )}
                       {sess.status !== 'completed' && isTimed && (
                         <button
+                          type="button"
                           className="b s"
                           onClick={() => startTimer(e.targetReps || 45, 'hold')}
-                          style={{ padding: '6px 10px', fontSize: 12, borderColor: 'rgba(245, 158, 11, 0.4)', color: '#fbbf24' }}
+                          style={{ padding: '5px 8px', fontSize: 12, minHeight: 30, borderColor: 'rgba(245, 158, 11, 0.4)', color: '#fbbf24' }}
                           title="จับเวลาค้างท่า"
                         >
-                          🔥 ค้างท่า {e.targetReps || 45}s
+                          🔥 {e.targetReps || 45}s
                         </button>
                       )}
                       {sess.status !== 'completed' && (
-                        <button className="b s" onClick={() => startTimer(e.rest || 60, 'rest')} style={{ padding: '6px 10px', fontSize: 12 }}>
+                        <button
+                          type="button"
+                          className="b s"
+                          onClick={() => startTimer(e.rest || 60, 'rest')}
+                          style={{ padding: '5px 8px', fontSize: 12, minHeight: 30 }}
+                          title="จับเวลาพัก"
+                        >
                           ⏱ {e.rest || 60}s
                         </button>
                       )}
@@ -1005,60 +1031,27 @@ export default function Daily() {
                   </div>
                   {/* Progress bar */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-                    <div style={{ flex: 1, height: 6, background: 'var(--c2)', borderRadius: 99, overflow: 'hidden' }}>
+                    <div style={{ flex: 1, height: 5, background: 'var(--c2)', borderRadius: 99, overflow: 'hidden' }}>
                       <div style={{ width: `${progressPercent}%`, height: '100%', background: doneSetsCount >= targetSetsCount ? 'var(--g)' : 'var(--b)', borderRadius: 99, transition: 'width 0.3s ease' }} />
                     </div>
-                    <span style={{ fontSize: 11.5, fontWeight: 700, color: doneSetsCount >= targetSetsCount ? 'var(--g-bright)' : 'var(--b)', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: doneSetsCount >= targetSetsCount ? 'var(--g-bright)' : 'var(--b)', whiteSpace: 'nowrap' }}>
                       {doneSetsCount}/{targetSetsCount} เซ็ต
                     </span>
                   </div>
                 </div>
 
-                {/* Previous Record - Latest Only (hide on completed past sessions) */}
-                {sess.status !== 'completed' && prevRecord && (() => {
-                  const repsArr = prevRecord.sets.map(st => st.reps)
-                  const allSame = repsArr.length > 1 && repsArr.every(r => String(r) === String(repsArr[0]))
-                  const latestStr = allSame
-                    ? `${repsArr.length} เซ็ต × ${repsArr[0]}`
-                    : repsArr.join(', ')
-                  return (
-                    <div style={{
-                      background: 'rgba(56, 189, 248, 0.08)',
-                      border: '1px solid rgba(56, 189, 248, 0.2)',
-                      borderRadius: 'var(--radius-sm)',
-                      padding: '6px 10px',
-                      marginBottom: 10,
-                      fontSize: 12,
-                      color: 'var(--b)'
-                    }}>
-                      📜 ล่าสุด: <b>{latestStr}</b> {isTimed ? 'วิ' : 'ครั้ง'}
-                    </div>
-                  )
-                })()}
-
-                {/* Home Workout Guide (hide on completed past sessions) */}
-                {sess.status !== 'completed' && homeGuide && (
+                {/* Collapsible Home Guide */}
+                {sess.status !== 'completed' && homeGuide && openGuides[i] && (
                   <div style={{
                     background: 'rgba(16, 185, 129, 0.06)',
                     border: '1px solid rgba(16, 185, 129, 0.2)',
                     borderRadius: 'var(--radius-sm)',
                     padding: '7px 10px',
                     marginBottom: 10,
-                    fontSize: 11.5
+                    fontSize: 12
                   }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      <span style={{
-                        background: homeGuide.badgeBg,
-                        color: homeGuide.badgeColor,
-                        fontWeight: 700,
-                        padding: '2px 7px',
-                        borderRadius: 99,
-                        fontSize: 10.5
-                      }}>
-                        {homeGuide.badgeText}
-                      </span>
-                      <span style={{ color: 'var(--mt)', fontSize: 11.5 }}>{homeGuide.tip}</span>
-                    </div>
+                    <span style={{ color: homeGuide.badgeColor, fontWeight: 700, marginRight: 6 }}>{homeGuide.badgeText}:</span>
+                    <span style={{ color: 'var(--mt)' }}>{homeGuide.tip}</span>
                   </div>
                 )}
 
@@ -1120,205 +1113,143 @@ export default function Daily() {
                   )
                 })() : (
                   <>
-                {/* Set Cards - Mobile Friendly */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 10 }}>
+                {/* Compact 1-Row Set List */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 8 }}>
+                  <div className="set-row-grid mut" style={{ fontSize: 11, fontWeight: 600, padding: '0 6px' }}>
+                    <span style={{ textAlign: 'center' }}>#</span>
+                    <span style={{ textAlign: 'center' }}>{isPerSide ? `ซ้าย / ขวา (${unitLabel})` : (isTimed ? 'วินาที' : 'ครั้ง')}</span>
+                    <span style={{ textAlign: 'center' }}>{isBW ? 'BW' : 'กก.'}</span>
+                    <span style={{ textAlign: 'center' }}>RPE</span>
+                    <span style={{ textAlign: 'center' }}>เสร็จ</span>
+                    <span></span>
+                  </div>
                   {e.sets.map((set, j) => {
                     const prevSet = prevRecord?.sets[j]
                     const isSetDone = !!(set.done || (e.done && +set.reps > 0))
+                    const isPR = prevRecord && set.reps && +set.reps > prevRecord.bestReps
                     return (
-                      <div key={j} className="set-card" style={{
+                      <div key={j} className="set-row-grid" style={{
                         background: isSetDone ? 'rgba(16, 185, 129, 0.1)' : 'var(--c2)',
                         border: isSetDone ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid var(--ln)',
                         borderRadius: 'var(--radius-md)',
-                        padding: '10px 12px',
-                        transition: 'all 0.2s ease'
+                        padding: '6px'
                       }}>
-                        {/* Set Header Row */}
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <span style={{
-                              background: isSetDone ? 'var(--g)' : 'rgba(16, 185, 129, 0.15)',
-                              color: isSetDone ? '#032011' : 'var(--g-bright)',
-                              fontWeight: 800,
-                              fontSize: 12,
-                              width: 28,
-                              height: 28,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              borderRadius: 99
-                            }}>
-                              {isSetDone ? '✓' : j + 1}
-                            </span>
-                            <span style={{ fontSize: 12, color: 'var(--mt)' }}>
-                              เป้า: <b style={{ color: 'var(--tx)' }}>{targetDisplay}</b>
-                            </span>
-                            {prevRecord && set.reps && +set.reps > prevRecord.bestReps && (
-                              <span style={{
-                                fontSize: 10.5,
-                                color: '#fbbf24',
-                                fontWeight: 800,
-                                background: 'rgba(245, 158, 11, 0.18)',
-                                border: '1px solid rgba(245, 158, 11, 0.4)',
-                                borderRadius: 4,
-                                padding: '1px 6px'
-                              }}>
-                                🏆 PR! (+{+set.reps - prevRecord.bestReps})
-                              </span>
+                        <span style={{
+                          background: isSetDone ? 'var(--g)' : 'rgba(16, 185, 129, 0.14)',
+                          color: isSetDone ? '#032011' : 'var(--g-bright)',
+                          fontWeight: 800,
+                          fontSize: 11.5,
+                          width: 24,
+                          height: 24,
+                          margin: '0 auto',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderRadius: 99
+                        }}>
+                          {isSetDone ? '✓' : j + 1}
+                        </span>
+
+                        {isPerSide ? (
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
+                            <input
+                              className="n" type="number" step="1"
+                              value={set.repsLeft ?? set.reps ?? ''}
+                              placeholder="ซ้าย"
+                              onChange={ev => handleSetField(i, j, 'repsLeft', ev.target.value)}
+                            />
+                            <input
+                              className="n" type="number" step="1"
+                              value={set.repsRight ?? set.reps ?? ''}
+                              placeholder="ขวา"
+                              onChange={ev => handleSetField(i, j, 'repsRight', ev.target.value)}
+                            />
+                          </div>
+                        ) : (
+                          <div style={{ position: 'relative' }}>
+                            <input
+                              className="n" type="number" step="1"
+                              value={set.reps}
+                              placeholder={prevSet ? String(prevSet.reps) : String(e.targetReps)}
+                              onChange={ev => handleSetField(i, j, 'reps', ev.target.value)}
+                              style={{ borderColor: isPR ? 'rgba(245, 158, 11, 0.6)' : undefined }}
+                            />
+                            {isPR && (
+                              <span style={{ position: 'absolute', top: -6, right: -2, fontSize: 10 }}>🏆</span>
                             )}
                           </div>
-                          <div style={{ display: 'flex', gap: 5 }}>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleSetDone(i, j)}
-                              style={{
-                                padding: '5px 10px',
-                                fontSize: 12,
-                                fontWeight: 700,
-                                borderRadius: 'var(--radius-sm)',
-                                border: isSetDone ? 'none' : '1px solid var(--ln)',
-                                background: isSetDone ? 'var(--g)' : 'rgba(255, 255, 255, 0.05)',
-                                color: isSetDone ? '#032011' : 'var(--mt)',
-                                cursor: 'pointer',
-                                minHeight: 30
-                              }}
-                            >
-                              {isSetDone ? '✓ เสร็จ' : '○ บันทึก'}
-                            </button>
-                            <button className="b s d" onClick={() => deleteSet(i, j)} style={{ padding: '5px 8px', fontSize: 12, minHeight: 30 }}>✕</button>
-                          </div>
-                        </div>
+                        )}
 
-                        {/* Input Grid — 4 cols on desktop, 2x2 on mobile */}
-                        <div className="set-input-grid">
-                          {isPerSide ? (
-                            <div>
-                              <label style={{ fontSize: 10.5, color: 'var(--mt)', fontWeight: 600, display: 'block', marginBottom: 3 }}>
-                                ซ้าย / ขวา ({unitLabel})
-                              </label>
-                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5 }}>
-                                <input
-                                  className="n" type="number" step="1"
-                                  value={set.repsLeft ?? set.reps ?? ''}
-                                  placeholder="ซ้าย"
-                                  onChange={ev => handleSetField(i, j, 'repsLeft', ev.target.value)}
-                                  style={{ width: '100%' }}
-                                />
-                                <input
-                                  className="n" type="number" step="1"
-                                  value={set.repsRight ?? set.reps ?? ''}
-                                  placeholder="ขวา"
-                                  onChange={ev => handleSetField(i, j, 'repsRight', ev.target.value)}
-                                  style={{ width: '100%' }}
-                                />
-                              </div>
-                            </div>
-                          ) : (
-                            <div>
-                              <label style={{ fontSize: 10.5, color: 'var(--mt)', fontWeight: 600, display: 'block', marginBottom: 3 }}>
-                                {isTimed ? 'เวลาที่ทำได้ (วินาที)' : 'ทำได้จริง (ครั้ง)'}
-                              </label>
-                              <input
-                                className="n" type="number" step="1"
-                                value={set.reps}
-                                placeholder={prevSet ? String(prevSet.reps) : String(e.targetReps)}
-                                onChange={ev => handleSetField(i, j, 'reps', ev.target.value)}
-                                style={{ width: '100%' }}
-                              />
-                              {prevSet && !set.reps && (
-                                <div style={{ fontSize: 10, color: 'var(--mt)', marginTop: 2 }}>
-                                  เดิม: {prevSet.reps} {isTimed ? 'วิ' : ''}
-                                </div>
-                              )}
-                            </div>
-                          )}
-                          <div>
-                            <label style={{ fontSize: 10.5, color: 'var(--mt)', fontWeight: 600, display: 'block', marginBottom: 3 }}>
-                              {isBW ? 'น้ำหนัก (BW)' : 'น้ำหนัก (กก.)'}
-                            </label>
-                            <input
-                              className="n" type="number" step="0.5"
-                              value={set.kg}
-                              placeholder={isBW ? '0' : '5'}
-                              onChange={ev => handleSetField(i, j, 'kg', ev.target.value)}
-                              style={{ width: '100%' }}
-                            />
-                          </div>
-                          <div>
-                            <label style={{ fontSize: 10.5, color: 'var(--mt)', fontWeight: 600, display: 'block', marginBottom: 3 }}>
-                              พัก (วินาที)
-                            </label>
-                            <input
-                              className="n" type="number" step="5"
-                              value={set.rest}
-                              placeholder={String(e.rest || 60)}
-                              onChange={ev => handleSetField(i, j, 'rest', ev.target.value)}
-                              style={{ width: '100%' }}
-                            />
-                          </div>
-                          <div>
-                            <label style={{ fontSize: 10.5, color: 'var(--mt)', fontWeight: 600, display: 'block', marginBottom: 3 }}>
-                              RPE (1-10)
-                            </label>
-                            <input
-                              className="n" type="number" step="1" min="1" max="10"
-                              value={set.rpe}
-                              placeholder="—"
-                              onChange={ev => handleSetField(i, j, 'rpe', ev.target.value)}
-                              style={{ width: '100%' }}
-                            />
-                          </div>
-                        </div>
+                        <input
+                          className="n" type="number" step="0.5"
+                          value={set.kg}
+                          placeholder={isBW ? '0' : '5'}
+                          onChange={ev => handleSetField(i, j, 'kg', ev.target.value)}
+                        />
+
+                        <input
+                          className="n" type="number" step="1" min="1" max="10"
+                          value={set.rpe}
+                          placeholder="—"
+                          onChange={ev => handleSetField(i, j, 'rpe', ev.target.value)}
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSetDone(i, j)}
+                          style={{
+                            height: 34,
+                            borderRadius: 'var(--radius-sm)',
+                            border: isSetDone ? 'none' : '1px solid var(--ln)',
+                            background: isSetDone ? 'var(--g)' : 'rgba(255, 255, 255, 0.05)',
+                            color: isSetDone ? '#032011' : 'var(--mt)',
+                            fontWeight: 800,
+                            fontSize: 13,
+                            cursor: 'pointer',
+                            padding: 0
+                          }}
+                          title={isSetDone ? 'ยกเลิกเสร็จ' : 'บันทึกเซ็ตนี้'}
+                        >
+                          {isSetDone ? '✓' : '○'}
+                        </button>
+
+                        <button
+                          type="button"
+                          className="b s d"
+                          onClick={() => deleteSet(i, j)}
+                          style={{ padding: 0, height: 30, minHeight: 30, fontSize: 11 }}
+                          title="ลบเซ็ตนี้"
+                        >
+                          ✕
+                        </button>
                       </div>
                     )
                   })}
                 </div>
 
-                {/* Next Workout Recommendation - Compact (hide on completed past sessions) */}
-                {sess.status !== 'completed' && nextRec && (
-                  <div style={{
-                    background: 'rgba(18, 24, 32, 0.65)',
-                    border: '1px solid rgba(16, 185, 129, 0.2)',
-                    borderRadius: 'var(--radius-sm)',
-                    padding: '7px 10px',
-                    marginBottom: 10,
-                    fontSize: 12,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    flexWrap: 'wrap'
-                  }}>
-                    <span style={{
-                      background: nextRec.badgeBg,
-                      color: nextRec.badgeColor,
-                      fontWeight: 700,
-                      fontSize: 11,
-                      padding: '2px 7px',
-                      borderRadius: 99,
-                      whiteSpace: 'nowrap'
-                    }}>
-                      {nextRec.icon} {nextRec.badge}
-                    </span>
-                    <span style={{ color: 'var(--tx2)', lineHeight: 1.35, flex: 1, minWidth: 180 }}>
-                      {nextRec.shortText}
-                    </span>
-                  </div>
+                {(openNotes[i] || e.note) && (
+                  <input
+                    style={{ width: '100%', marginTop: 4, marginBottom: 4 }}
+                    placeholder="📝 หมายเหตุสำหรับท่านี้..."
+                    value={e.note}
+                    onChange={ev => handleExNote(i, ev.target.value)}
+                  />
                 )}
 
-              <input
-                style={{ width: '100%', marginTop: 6 }}
-                placeholder="📝 หมายเหตุสำหรับท่านี้..."
-                value={e.note}
-                onChange={ev => handleExNote(i, ev.target.value)}
-              />
-
-              <div className="row" style={{ marginTop: 10, gap: 6 }}>
-                <button className="b s" onClick={() => addSet(i)} style={{ flex: 1 }}>+ เพิ่มเซ็ต</button>
-                <button className={`b s ${e.done ? '' : 'p'}`} onClick={() => completeExercise(i)} style={{ flex: 1 }}>
-                  {e.done ? '↩ ยกเลิก' : '✓ เสร็จสิ้นท่านี้'}
-                </button>
-                <button className="b s d" onClick={() => removeExercise(i)}>ลบ</button>
-              </div>
+                <div className="row" style={{ marginTop: 8, gap: 6 }}>
+                  <button className="b s" onClick={() => addSet(i)}>+ เซ็ต</button>
+                  <button
+                    type="button"
+                    className={`b s ${openNotes[i] ? 'p' : ''}`}
+                    onClick={() => setOpenNotes(n => ({ ...n, [i]: !n[i] }))}
+                  >
+                    📝 โน้ต
+                  </button>
+                  <button className={`b s ${e.done ? '' : 'p'}`} onClick={() => completeExercise(i)} style={{ flex: 1 }}>
+                    {e.done ? '↩ ยกเลิก' : '✓ เสร็จสิ้นท่านี้'}
+                  </button>
+                  <button className="b s d" onClick={() => removeExercise(i)} title="ลบท่านี้">🗑</button>
+                </div>
                   </>
                 )}
             </div>
