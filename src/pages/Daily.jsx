@@ -3,7 +3,6 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useStore } from '../hooks/useStore'
 import { uid, today, dow, add } from '../services/db'
 import { Badge } from '../components/Calendar'
-import RestTimer from '../components/RestTimer'
 
 const DN = ['วันจันทร์ (Monday)', 'วันอังคาร (Tuesday)', 'วันพุธ (Wednesday)', 'วันพฤหัสบดี (Thursday)', 'วันศุกร์ (Friday)', 'วันเสาร์ (Saturday)', 'วันอาทิตย์ (Sunday)']
 
@@ -228,22 +227,15 @@ const getDefaultKg = (name = '') => isBodyweightExercise(name) ? '0' : '5'
 export default function Daily() {
   const { date: paramDate } = useParams()
   const navigate = useNavigate()
-  const { S, update, toast } = useStore()
+  const { S, update, toast, startTimer } = useStore()
 
   const d = paramDate || today()
 
   const [selectedExId, setSelectedExId] = useState('')
-  const [activeTimerSeconds, setActiveTimerSeconds] = useState(null)
-  const [timerMode, setTimerMode] = useState('rest')
   const [planSelection, setPlanSelection] = useState({ date: d, idx: dow(d) })
   const [wakeLockActive, setWakeLockActive] = useState(false)
   const [openGuides, setOpenGuides] = useState({})
   const [openNotes, setOpenNotes] = useState({})
-
-  const startTimer = (sec, mode = 'rest') => {
-    setTimerMode(mode)
-    setActiveTimerSeconds(sec)
-  }
 
   const exById = (id) => S.exercises.find(e => e.id === id)
   const sess = S.sessions.find(s => s.date === d)
@@ -1296,18 +1288,6 @@ export default function Daily() {
             </div>
           </div>
         </>
-      )}
-
-      {activeTimerSeconds !== null && (
-        <RestTimer
-          initialSeconds={activeTimerSeconds}
-          mode={timerMode}
-          onFinish={() => {
-            toast(timerMode === 'hold' ? '🔥 ครบเวลาค้างท่าแล้ว! เยี่ยมมาก 💪' : '🔔 ครบเวลาพักแล้ว! เริ่มยกเซ็ตต่อไปได้เลย 💪')
-            setActiveTimerSeconds(null)
-          }}
-          onCancel={() => setActiveTimerSeconds(null)}
-        />
       )}
     </>
   )

@@ -3,6 +3,7 @@ import { StoreProvider, useStore } from './hooks/useStore'
 import Sidebar from './components/Sidebar'
 import MobileNav from './components/MobileNav'
 import Toast from './components/Toast'
+import RestTimer from './components/RestTimer'
 import Dashboard from './pages/Dashboard'
 import Schedule from './pages/Schedule'
 import Daily from './pages/Daily'
@@ -12,7 +13,7 @@ import Library from './pages/Library'
 import Settings from './pages/Settings'
 
 function AppContent() {
-  const { S, loading: storeLoading } = useStore()
+  const { S, loading: storeLoading, restTimer, clearTimer, toast } = useStore()
 
   if (storeLoading || !S) {
     return (
@@ -40,6 +41,18 @@ function AppContent() {
         </main>
         <MobileNav />
       </div>
+      {restTimer && (
+        <RestTimer
+          key={restTimer.key}
+          initialSeconds={restTimer.seconds}
+          mode={restTimer.mode}
+          onFinish={() => {
+            toast(restTimer.mode === 'hold' ? '🔥 ครบเวลาค้างท่าแล้ว! เยี่ยมมาก 💪' : '🔔 ครบเวลาพักแล้ว! เริ่มยกเซ็ตต่อไปได้เลย 💪')
+            clearTimer()
+          }}
+          onCancel={clearTimer}
+        />
+      )}
       <Toast />
     </BrowserRouter>
   )

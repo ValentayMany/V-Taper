@@ -10,6 +10,7 @@ export function StoreProvider({ children }) {
   const [loading, setLoading] = useState(true)
 
   const [toasts, setToasts] = useState([])
+  const [restTimer, setRestTimer] = useState(null)
   const syncTimeoutRef = useRef(null)
   const lastSyncErrRef = useRef(0)
 
@@ -48,6 +49,14 @@ export function StoreProvider({ children }) {
 
   const removeToast = useCallback((id) => {
     setToasts(prev => prev.filter(t => t.id !== id))
+  }, [])
+
+  const startTimer = useCallback((seconds, mode = 'rest') => {
+    setRestTimer({ seconds, mode, key: Date.now() + Math.random() })
+  }, [])
+
+  const clearTimer = useCallback(() => {
+    setRestTimer(null)
   }, [])
 
   // Auto-sync to Supabase in the background (immediate when quiet is false)
@@ -126,7 +135,7 @@ export function StoreProvider({ children }) {
     <StoreCtx.Provider value={{
       S: store, loading, update, persist: update, toast,
       toasts, removeToast, reset, importData,
-      reload, syncNow,
+      reload, syncNow, restTimer, startTimer, clearTimer,
     }}>
       {children}
     </StoreCtx.Provider>

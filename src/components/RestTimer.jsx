@@ -34,6 +34,11 @@ export default function RestTimer({ initialSeconds, mode = 'rest', onFinish, onC
   const [totalTime, setTotalTime] = useState(initialSeconds)
   const [isPaused, setIsPaused] = useState(false)
   const timerRef = useRef(null)
+  const onFinishRef = useRef(onFinish)
+
+  useEffect(() => {
+    onFinishRef.current = onFinish
+  }, [onFinish])
 
   useEffect(() => {
     setTimeLeft(initialSeconds)
@@ -49,7 +54,7 @@ export default function RestTimer({ initialSeconds, mode = 'rest', onFinish, onC
         if (prev <= 1) {
           clearInterval(timerRef.current)
           playCompletionBeeps()
-          if (onFinish) onFinish()
+          if (onFinishRef.current) onFinishRef.current()
           return 0
         }
         // Beep countdown on last 3 seconds
@@ -61,7 +66,7 @@ export default function RestTimer({ initialSeconds, mode = 'rest', onFinish, onC
     }, 1000)
 
     return () => clearInterval(timerRef.current)
-  }, [isPaused, timeLeft, onFinish])
+  }, [isPaused, timeLeft])
 
   const addTime = useCallback((sec) => {
     setTimeLeft(prev => Math.max(1, prev + sec))
